@@ -1,0 +1,194 @@
+{
+  "generatedAt": "2026-12-29T06:26:24.372Z",
+  "dataFile": "public/data/region-data.json",
+  "meta": {
+    "source": "中华人民共和国民政部 · 国家地名信息库",
+    "sourceUrl": "https://dmfw.mca.gov.cn/XzqhVersionPublish.html",
+    "standard": "《行政区划代码管理办法》全国省、地、县、乡四级行政区划建制代码",
+    "version": "Xzqh20251231",
+    "dataAsOf": "2025-12-31",
+    "publishedAt": "2026-01",
+    "fetchedAt": "2026-12-29T05:25:03.238Z",
+    "codeRule": "省/地/县为6位代码，乡级为9位代码；parentCode=100000 表示全国根节点",
+    "notes": [
+      "直辖市下辖区县直接挂于省级节点（官方数据结构如此，无“市辖区”虚级）",
+      "东莞、中山、儋州、嘉峪关等不设区的地级市，乡级节点直接挂于地级节点",
+      "台湾省数据暂缺（官方发布标注），港澳台下级区划数据以官方发布为准"
+    ]
+  },
+  "declaredStats": {
+    "province": 34,
+    "city": 333,
+    "county": 2845,
+    "town": 38699
+  },
+  "recomputedStats": {
+    "province": 34,
+    "city": 333,
+    "county": 2845,
+    "town": 38699
+  },
+  "statsMatch": true,
+  "totalNodes": 41911,
+  "summary": {
+    "totalChecks": 10,
+    "errorChecks": 0,
+    "warnChecks": 1,
+    "totalProblems": 1,
+    "verdict": "通过（无结构性错误）"
+  },
+  "checks": [
+    {
+      "id": 1,
+      "title": "行政区划代码重复",
+      "severity": "pass",
+      "count": 0,
+      "items": [],
+      "note": "同一 6/9 位代码在数据中出现多次（空代码不计入此项，见检查 2）。"
+    },
+    {
+      "id": 2,
+      "title": "空代码节点",
+      "severity": "warn",
+      "count": 1,
+      "items": [
+        {
+          "name": "台湾省",
+          "level": 1,
+          "status": "missing",
+          "parentCode": "100000",
+          "path": "台湾省",
+          "children": 0,
+          "legitimate": true
+        }
+      ],
+      "note": "status=missing 的空代码为官方“资料暂缺”合法标注；其余空代码为异常。"
+    },
+    {
+      "id": 3,
+      "title": "空名称节点",
+      "severity": "pass",
+      "count": 0,
+      "items": [],
+      "note": "名称为空或纯空白字符。"
+    },
+    {
+      "id": 4,
+      "title": "无效父级代码",
+      "severity": "pass",
+      "count": 0,
+      "items": [],
+      "note": "parentCode 必须能在数据中解析到对应节点（省级指向全国根 100000）。"
+    },
+    {
+      "id": 5,
+      "title": "父子层级错误",
+      "severity": "pass",
+      "count": 0,
+      "items": [],
+      "note": "正常应 child.level=parent.level+1。合法特殊结构已排除：{\"直辖市区县直挂省级\":85,\"省直辖县级行政区划（代码第3-4位=90）\":32,\"不设区地级市乡级直挂地级\":78}。"
+    },
+    {
+      "id": 6,
+      "title": "孤立节点 / 父链断裂 / 环",
+      "severity": "pass",
+      "count": 0,
+      "items": [],
+      "note": "所有节点应能从省级根经 children 到达，且 parentCode 链可回溯至全国根 100000。"
+    },
+    {
+      "id": 7,
+      "title": "同一行政区划重复记录",
+      "severity": "pass",
+      "count": 0,
+      "items": [],
+      "note": "同父级+同名+同级视为重复记录。另：全局同名同级（不同父级，属正常多地同名）共 3739 组，不计为错误。"
+    },
+    {
+      "id": 8,
+      "title": "名称与代码不一致（地理前缀一致性）",
+      "severity": "pass",
+      "count": 0,
+      "items": [],
+      "note": "校验代码地理前缀与父级一致：乡级前6位=父县代码；县级前4位=父市代码（直辖市/省直辖县级前2位=父省）；地级前2位=父省。名称文字与代码的官方逐条对照需 GB/T 2260 全量参照表，建议在标准化阶段引入。"
+    },
+    {
+      "id": 9,
+      "title": "已撤销行政区划",
+      "severity": "info",
+      "count": 0,
+      "items": [],
+      "note": "当前为单一年度快照（Xzqh20251231），status 仅有 active/missing，无 revoked 标记。撤销/合并的判定必须依赖跨版本比对（第三/四阶段）或官方变更公告，单快照无法据实判定，不做臆测。需关注的数据完整性项见检查 2 与“无乡级县级单位”附录。"
+    },
+    {
+      "id": 10,
+      "title": "不同统计口径混用",
+      "severity": "pass",
+      "count": 0,
+      "items": [],
+      "note": "民政部标准：省/地/县6位、乡级9位。代码长度分布={\"0\":1,\"6\":3211,\"9\":38699}。未检出12位统计局代码或3位城乡分类代码。乡级9位代码后3位为乡级顺序码（非城乡分类代码），格式异常数=0。meta.standard=\"《行政区划代码管理办法》全国省、地、县、乡四级行政区划建制代码\"。"
+    }
+  ],
+  "appendix": {
+    "noTownshipCounties": [
+      {
+        "code": "330383",
+        "name": "龙港市",
+        "type": "县级市",
+        "path": "浙江省 / 温州市 / 龙港市"
+      },
+      {
+        "code": "350527",
+        "name": "金门县",
+        "type": "县",
+        "path": "福建省 / 泉州市 / 金门县"
+      },
+      {
+        "code": "460202",
+        "name": "海棠区",
+        "type": "市辖区",
+        "path": "海南省 / 三亚市 / 海棠区"
+      },
+      {
+        "code": "460203",
+        "name": "吉阳区",
+        "type": "市辖区",
+        "path": "海南省 / 三亚市 / 吉阳区"
+      },
+      {
+        "code": "460204",
+        "name": "天涯区",
+        "type": "市辖区",
+        "path": "海南省 / 三亚市 / 天涯区"
+      },
+      {
+        "code": "460205",
+        "name": "崖州区",
+        "type": "市辖区",
+        "path": "海南省 / 三亚市 / 崖州区"
+      },
+      {
+        "code": "460302",
+        "name": "西沙区",
+        "type": "市辖区",
+        "path": "海南省 / 三沙市 / 西沙区"
+      },
+      {
+        "code": "460303",
+        "name": "南沙区",
+        "type": "市辖区",
+        "path": "海南省 / 三沙市 / 南沙区"
+      }
+    ],
+    "missingNodes": [
+      {
+        "code": "",
+        "name": "台湾省",
+        "level": 1,
+        "path": "台湾省"
+      }
+    ],
+    "townNoTypeCount": 38699,
+    "metaMissingFields": []
+  }
+}
