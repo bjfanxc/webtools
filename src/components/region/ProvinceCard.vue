@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { ArrowDown, ArrowUp } from '@element-plus/icons-vue';
 import type { RegionNode } from '@/types/region';
 import { useRegionTree } from '@/composables/useRegionTree';
 import { provinceBadge } from '@/utils/region';
@@ -34,10 +33,19 @@ const isMissing = computed(() => props.province.status === 'missing');
       </div>
       <button
         class="fold-btn"
+        :class="{ collapsed: !expanded }"
         :title="expanded ? '折叠该省' : '展开该省'"
         @click.stop="toggle(province.code)"
       >
-        <el-icon><ArrowUp v-if="expanded" /><ArrowDown v-else /></el-icon>
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none">
+          <path
+            d="M3.5 6l4.5 4.5L12.5 6"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
       </button>
     </header>
 
@@ -72,15 +80,19 @@ const isMissing = computed(() => props.province.status === 'missing');
   display: flex;
   flex-direction: column;
   background: var(--card-bg);
-  border: 1px solid var(--card-border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  box-shadow: var(--card-shadow);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
-  transition: box-shadow 0.2s, border-color 0.2s;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 
   &:hover {
-    box-shadow: var(--card-shadow-hover);
-    border-color: #d7e2f2;
+    box-shadow: var(--shadow-card-hover);
+    border-color: var(--border-strong);
+
+    .card-head {
+      background: var(--hover-bg);
+    }
   }
 
   &.located {
@@ -93,18 +105,20 @@ const isMissing = computed(() => props.province.status === 'missing');
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 11px 12px;
+  gap: 11px;
+  padding: 14px 16px;
   cursor: pointer;
   user-select: none;
-  background: linear-gradient(180deg, #ffffff, #f7faff);
-  border-bottom: 1px solid #eef2f8;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s ease;
 
   &:hover .name {
     color: var(--brand);
   }
 }
 
+// 统一省份徽标：浅蓝底 + 品牌蓝字（无渐变）
 .badge {
   flex: none;
   width: 34px;
@@ -112,16 +126,15 @@ const isMissing = computed(() => props.province.status === 'missing');
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
-  font-size: 16px;
-  font-weight: 700;
-  color: #fff;
-  background: linear-gradient(135deg, #3d8bff, #1d5fd6);
-  box-shadow: 0 2px 6px rgba(29, 95, 214, 0.3);
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--brand);
+  background: var(--brand-soft);
 
   &.missing {
-    background: linear-gradient(135deg, #b7c3d8, #93a3bd);
-    box-shadow: none;
+    color: var(--text-muted);
+    background: var(--surface-subtle);
   }
 }
 
@@ -132,9 +145,9 @@ const isMissing = computed(() => props.province.status === 'missing');
 }
 
 .name {
-  font-size: 14.5px;
-  font-weight: 700;
-  color: #1f2d3d;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-title);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -142,9 +155,9 @@ const isMissing = computed(() => props.province.status === 'missing');
 }
 
 .sub {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-muted);
-  margin-top: 1px;
+  margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -152,35 +165,39 @@ const isMissing = computed(() => props.province.status === 'missing');
 
 .fold-btn {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #e2e9f4;
-  border-radius: 7px;
-  background: #fff;
-  color: #7c8ba6;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
   cursor: pointer;
-  font-size: 12px;
-  transition: all 0.15s;
+  transition: all 0.18s ease;
+
+  svg {
+    transition: transform 0.2s ease;
+  }
+
+  &.collapsed svg {
+    transform: rotate(-180deg);
+  }
 
   &:hover {
     color: var(--brand);
-    border-color: #bcd4f7;
-    background: #f0f6ff;
+    background: var(--brand-soft);
   }
 }
 
+// 自然高度，无独立滚动条，随全页纵向滚动
 .card-body {
-  height: 400px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 6px 8px 8px;
+  padding: 6px 10px 12px;
 }
 
 .empty-note {
-  height: 100%;
+  min-height: 132px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -188,21 +205,22 @@ const isMissing = computed(() => props.province.status === 'missing');
   gap: 4px;
   text-align: center;
   font-size: 12.5px;
-  color: #a2b1c9;
+  color: var(--text-muted);
   line-height: 1.6;
 
   small {
     font-size: 11px;
-    color: #bcc9dd;
+    color: var(--text-faint);
   }
 
   &.folded {
+    min-height: 88px;
     font-size: 12px;
   }
 }
 
 .empty-icon {
   font-size: 22px;
-  color: #c9d5e8;
+  color: var(--text-faint);
 }
 </style>

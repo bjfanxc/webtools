@@ -15,9 +15,10 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 
-# WorkBuddy 本地工作数据
+# WorkBuddy 本地工作数据与会话产物
 .workbuddy/
+*.miora
 
-# 数据抓取中间产物（可由 npm run fetch-data 重新生成）
-scripts/townships-cache.json
-scripts/xzqh_level3_raw.json
+# 官方原始数据（scripts/xzqh_level3_raw.json、scripts/townships-cache.json）
+# 自第二阶段任务2起纳入版本库：适配器测试依赖原始文件，且需保留官方原始数据及来源。
+# 可由 npm run fetch-data 重新抓取。

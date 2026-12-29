@@ -13,15 +13,20 @@ body {
 
 body {
   font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    'SF Pro Text',
+    'Segoe UI',
     'PingFang SC',
+    'Hiragino Sans GB',
     'Microsoft YaHei',
     'Helvetica Neue',
-    Helvetica,
     Arial,
     sans-serif;
-  color: var(--text-primary);
+  color: var(--text-body);
   background: var(--page-bg);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   font-size: 14px;
 }
 
@@ -29,7 +34,7 @@ body {
   height: 100%;
 }
 
-// ---------- 全屏骨架 ----------
+// ---------- 全屏骨架：Header 固定 + 主区全页纵向滚动 + Footer ----------
 .app-shell {
   height: 100vh;
   display: flex;
@@ -45,31 +50,23 @@ body {
   scroll-behavior: smooth;
 }
 
-// ---------- 滚动条 ----------
+// ---------- 滚动条（纤细、低对比） ----------
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #c6d3e8;
+  background: #d5dbe5;
   border-radius: 8px;
   &:hover {
-    background: #a9bcd9;
+    background: #bcc5d3;
   }
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.card-body::-webkit-scrollbar {
-  width: 5px;
-}
-.card-body::-webkit-scrollbar-thumb {
-  background: #d4deee;
-  border-radius: 6px;
-}
-
-// ---------- 搜索高亮 ----------
+// ---------- 搜索命中关键词高亮 ----------
 mark {
   background: var(--mark-bg);
   color: inherit;
@@ -89,9 +86,10 @@ mark {
   }
 }
 
+// 搜索定位：目标节点脉冲（约 2 秒后由 store 清除状态）
 @keyframes node-pulse {
   0% {
-    background: #d7e8ff;
+    background: #dbe7ff;
     box-shadow: inset 0 0 0 1px var(--hl-ring);
   }
   100% {
@@ -100,13 +98,14 @@ mark {
   }
 }
 
+// 搜索定位：省份卡片描边提示
 @keyframes card-ring {
   0%,
   100% {
-    box-shadow: var(--card-shadow);
+    box-shadow: var(--shadow-card);
   }
   50% {
-    box-shadow: 0 0 0 3px rgba(47, 139, 255, 0.35), var(--card-shadow-hover);
+    box-shadow: 0 0 0 3px var(--brand-ring), var(--shadow-card-hover);
   }
 }
 
@@ -114,19 +113,25 @@ mark {
 .el-drawer__header {
   margin-bottom: 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #eef2f8;
-  color: var(--text-primary);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-title);
   font-weight: 600;
 }
 
 .el-descriptions__label {
   width: 130px;
-  color: var(--text-secondary);
+  color: var(--text-body);
+}
+
+.el-button {
+  font-weight: 500;
 }
 
 // ---------- 响应式 ----------
 @media (max-width: 900px) {
   :root {
     --header-h: auto;
+    --page-pad: 16px;
+    --grid-gap: 12px;
   }
 }

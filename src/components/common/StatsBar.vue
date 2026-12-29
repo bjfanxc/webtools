@@ -8,109 +8,141 @@ import { formatNumber } from '@/utils/region';
 defineProps<{ columns: number }>();
 
 const store = useRegionStore();
-const { stats, meta } = storeToRefs(store);
+const { stats } = storeToRefs(store);
 const { expandAll, collapseAll } = useRegionTree();
 
 const items = [
-  { key: 'province', label: '省级', color: '#1d5fd6' },
-  { key: 'city', label: '地级', color: '#2f8bff' },
-  { key: 'county', label: '县级', color: '#0e9f7a' },
-  { key: 'town', label: '乡级', color: '#8b5cf6' },
+  { key: 'province', label: '省级', desc: '省 · 自治区 · 直辖市 · 特别行政区' },
+  { key: 'city', label: '地级', desc: '地级市 · 地区 · 自治州 · 盟' },
+  { key: 'county', label: '县级', desc: '市辖区 · 县级市 · 县 · 旗' },
+  { key: 'town', label: '乡级', desc: '街道 · 镇 · 乡 · 苏木' },
 ] as const;
 </script>
 
 <template>
-  <div class="stats-bar">
-    <div class="stats-left">
-      <div v-for="it in items" :key="it.key" class="stat-chip">
-        <span class="stat-dot" :style="{ background: it.color }" />
-        <span class="stat-label">{{ it.label }}</span>
-        <span class="stat-value">{{ formatNumber(stats[it.key]) }}</span>
+  <div class="stats-overview">
+    <div class="metric-row">
+      <div v-for="it in items" :key="it.key" class="metric-card">
+        <span class="metric-label">{{ it.label }}行政区划</span>
+        <span class="metric-value">
+          {{ formatNumber(stats[it.key]) }}
+          <span class="metric-unit">个</span>
+        </span>
+        <span class="metric-desc">{{ it.desc }}</span>
       </div>
-      <span class="asof">数据截至 {{ meta?.dataAsOf ?? '—' }}</span>
     </div>
-    <div class="stats-right">
+
+    <div class="toolbar">
       <span v-if="columns" class="col-info">{{ columns }} 列布局</span>
-      <el-button size="small" plain :icon="Expand" @click="expandAll">
-        全部展开
-      </el-button>
-      <el-button size="small" plain :icon="Fold" @click="collapseAll">
-        全部折叠
-      </el-button>
+      <el-button size="small" :icon="Expand" @click="expandAll">全部展开</el-button>
+      <el-button size="small" :icon="Fold" @click="collapseAll">全部折叠</el-button>
     </div>
   </div>
 </template>
 
 <style scoped lang="scss">
-.stats-bar {
-  position: sticky;
-  top: 0;
-  z-index: 15;
+.stats-overview {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 9px 20px;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid #e5ebf5;
-}
-
-.stats-left {
-  display: flex;
-  align-items: center;
   gap: 16px;
   flex-wrap: wrap;
 }
 
-.stat-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
+.metric-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
 }
 
-.stat-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 3px;
+.metric-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 18px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
 }
 
-.stat-label {
-  color: var(--text-secondary);
+.metric-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
 }
 
-.stat-value {
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--text-primary);
+.metric-value {
+  font-size: 26px;
+  font-weight: 650;
+  line-height: 1.15;
+  color: var(--text-title);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.3px;
 }
 
-.asof {
-  font-size: 11.5px;
-  color: #9aa9c4;
-  padding-left: 14px;
-  border-left: 1px solid #e5ebf5;
+.metric-unit {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-left: 3px;
 }
 
-.stats-right {
+.metric-desc {
+  font-size: 11px;
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toolbar {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
 .col-info {
-  font-size: 11.5px;
-  color: #9aa9c4;
+  font-size: 12px;
+  color: var(--text-muted);
   margin-right: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1100px) {
+  .metric-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 900px) {
-  .asof,
   .col-info {
     display: none;
+  }
+  .metric-card {
+    padding: 12px 14px;
+  }
+  .metric-value {
+    font-size: 22px;
+  }
+  .metric-desc {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .stats-overview {
+    gap: 12px;
+  }
+  .metric-row {
+    gap: 10px;
+  }
+  .toolbar {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
 </style>

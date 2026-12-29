@@ -33,9 +33,9 @@ const { meta } = storeToRefs(store);
   min-height: var(--footer-h);
   display: flex;
   align-items: center;
-  background: #ffffff;
-  border-top: 1px solid #e5ebf5;
-  padding: 6px 24px;
+  background: var(--card-bg);
+  border-top: 1px solid var(--border);
+  padding: 6px var(--page-pad);
   position: relative;
   z-index: 10;
 }
@@ -47,7 +47,7 @@ const { meta } = storeToRefs(store);
   gap: 8px;
   width: 100%;
   font-size: 12px;
-  color: #7c8ba6;
+  color: var(--text-muted);
 }
 
 .item a {
@@ -59,7 +59,7 @@ const { meta } = storeToRefs(store);
 }
 
 .sep {
-  color: #d3dcea;
+  color: var(--border-strong);
 }
 
 .copyright {

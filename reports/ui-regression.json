@@ -1,0 +1,114 @@
+{
+  "base": "http://127.0.0.1:5173",
+  "generatedAt": "2026-12-29T08:05:01.816Z",
+  "resolutions": [
+    {
+      "name": "1920x1080",
+      "width": 1920,
+      "height": 1080,
+      "columns": 6,
+      "pageHeight": 23868,
+      "fullShot": ""
+    },
+    {
+      "name": "1440x900",
+      "width": 1440,
+      "height": 900,
+      "columns": 5,
+      "pageHeight": 27425,
+      "fullShot": ""
+    },
+    {
+      "name": "1366x768",
+      "width": 1366,
+      "height": 768,
+      "columns": 4,
+      "pageHeight": 31863,
+      "fullShot": ""
+    },
+    {
+      "name": "768x1024",
+      "width": 768,
+      "height": 1024,
+      "columns": 2,
+      "pageHeight": 49528,
+      "fullShot": ""
+    },
+    {
+      "name": "390x844",
+      "width": 390,
+      "height": 844,
+      "columns": 1,
+      "pageHeight": 82274,
+      "fullShot": ""
+    }
+  ],
+  "regression": [
+    {
+      "name": "数据统计动态计算",
+      "pass": true,
+      "detail": "34/333/2845/38699"
+    },
+    {
+      "name": "1440px 自动 5 列",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "中文搜索 海淀区",
+      "pass": true,
+      "detail": "海淀区"
+    },
+    {
+      "name": "拼音搜索 haidian",
+      "pass": true,
+      "detail": "海淀区"
+    },
+    {
+      "name": "首字母搜索 bj",
+      "pass": true,
+      "detail": "北京市,毕节市,宝鸡市"
+    },
+    {
+      "name": "代码搜索定位高亮",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "定位目标渲染于卡片",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "详情面板打开",
+      "pass": true,
+      "detail": "海淀区"
+    },
+    {
+      "name": "详情代码复制按钮",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "全部展开生效",
+      "pass": true,
+      "detail": "333→333"
+    },
+    {
+      "name": "全部折叠生效",
+      "pass": true,
+      "detail": "333→0"
+    },
+    {
+      "name": "手动设置 3 列",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "无控制台/运行时错误",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": []
+}

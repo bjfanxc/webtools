@@ -11,7 +11,10 @@
     "typecheck": "vue-tsc --noEmit -p tsconfig.app.json",
     "fetch-data": "node scripts/fetch-regions.mjs",
     "audit-data": "node scripts/audit-data.mjs",
-    "test-search": "node --experimental-strip-types scripts/test-search.ts"
+    "screenshot": "node scripts/screenshot.mjs",
+    "test-search": "node --experimental-strip-types scripts/test-search.ts",
+    "test-models": "node --experimental-strip-types scripts/test-models.ts",
+    "test-adapters": "node --experimental-strip-types tests/adapters/raw-data.adapter.test.ts && node --experimental-strip-types tests/adapters/identity.test.ts && node --experimental-strip-types tests/adapters/region-tree.adapter.test.ts && node --experimental-strip-types tests/adapters/adapter-roundtrip.test.ts"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",
@@ -25,6 +28,7 @@
   "devDependencies": {
     "@types/node": "^22.13.0",
     "@vitejs/plugin-vue": "^6.0.0",
+    "playwright": "^1.66.1",
     "sass-embedded": "^1.86.0",
     "typescript": "~5.8.2",
     "vite": "^7.0.0",

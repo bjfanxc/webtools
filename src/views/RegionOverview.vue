@@ -1,40 +1,18 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRegionStore } from '@/stores/region';
-import { readGridColumns } from '@/utils/layout';
+import { useGridLayout } from '@/composables/useGridLayout';
 import StatsBar from '@/components/common/StatsBar.vue';
 import ProvinceCard from '@/components/region/ProvinceCard.vue';
 
 const store = useRegionStore();
 const { provinces, loading, loadError } = storeToRefs(store);
-
-const gridRef = ref<HTMLElement | null>(null);
-const columns = ref(0);
-let observer: ResizeObserver | null = null;
-
-function measure() {
-  columns.value = readGridColumns(gridRef.value);
-}
-
-function setupObserver() {
-  observer?.disconnect();
-  if (!gridRef.value) return;
-  observer = new ResizeObserver(() => measure());
-  observer.observe(gridRef.value);
-  measure();
-}
-
-watch(provinces, async () => {
-  await nextTick();
-  setupObserver();
-});
+const { columns } = useGridLayout();
 
 onMounted(() => {
   store.loadDataset();
 });
-
-onBeforeUnmount(() => observer?.disconnect());
 
 function retry() {
   store.dataset = null;
@@ -56,7 +34,7 @@ function retry() {
       </el-empty>
     </div>
 
-    <div v-else ref="gridRef" class="province-grid">
+    <div v-else class="province-grid" :style="{ '--grid-cols': columns }">
       <ProvinceCard
         v-for="p in provinces"
         :key="p.code || p.name"
@@ -69,6 +47,10 @@ function retry() {
 <style scoped lang="scss">
 .overview {
   min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px var(--page-pad) 32px;
 }
 
 .state-wrap {
@@ -77,18 +59,12 @@ function retry() {
   padding: 40px 24px;
 }
 
+// 响应式多列网格：列数由断点/手动设置驱动（--grid-cols）
+// align-items: start → 卡片自然高度，无独立滚动，全页纵向滚动
 .province-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
-  gap: 12px;
-  padding: 14px 20px 24px;
-  align-items: stretch;
-}
-
-@media (max-width: 560px) {
-  .province-grid {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    padding: 10px 12px 20px;
-  }
+  grid-template-columns: repeat(var(--grid-cols, 6), minmax(0, 1fr));
+  gap: var(--grid-gap);
+  align-items: start;
 }
 </style>

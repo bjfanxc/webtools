@@ -97,46 +97,46 @@ async function copyCode() {
   font-size: 11px;
   font-weight: 600;
   padding: 3px 8px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
 
   &.lv1 {
-    background: #1d5fd6;
+    background: var(--brand);
     color: #fff;
   }
   &.lv2 {
-    background: #e3eeff;
-    color: #1d5fd6;
+    background: var(--brand-soft);
+    color: var(--brand);
   }
   &.lv3 {
-    background: #e6f6f2;
-    color: #0e9f7a;
+    background: #f1f5f9;
+    color: #64748b;
   }
   &.lv4 {
-    background: #f1f3f8;
-    color: #7c8ba6;
+    background: #f8fafc;
+    color: var(--text-muted);
   }
 }
 
 .detail-name {
   margin: 8px 0 4px;
   font-size: 22px;
-  font-weight: 700;
-  color: #1f2d3d;
+  font-weight: 650;
+  color: var(--text-title);
 }
 
 .detail-type {
   margin: 0;
   font-size: 12.5px;
-  color: #8b9bb5;
+  color: var(--text-muted);
 }
 
 .code {
   font-family: 'SFMono-Regular', Consolas, 'Courier New', monospace;
   font-size: 13px;
-  background: #f3f6fc;
+  background: var(--surface-subtle);
   padding: 2px 8px;
-  border-radius: 5px;
-  color: var(--brand-ink);
+  border-radius: var(--radius-xs);
+  color: var(--text-title);
 }
 
 .code-line {
@@ -151,36 +151,36 @@ async function copyCode() {
   justify-content: center;
   width: 24px;
   height: 24px;
-  border: 1px solid #e2e9f4;
-  border-radius: 6px;
-  background: #fff;
-  color: #8b9bb5;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--card-bg);
+  color: var(--text-muted);
   cursor: pointer;
   transition: all 0.15s;
 
   &:hover {
     color: var(--brand);
-    border-color: #bcd4f7;
-    background: #f0f6ff;
+    border-color: var(--brand);
+    background: var(--brand-soft);
   }
 }
 
 .path-block {
-  background: #f7faff;
-  border: 1px solid #e8eff9;
-  border-radius: 10px;
+  background: var(--page-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   padding: 10px 12px;
 }
 
 .path-label {
   font-size: 11.5px;
-  color: #8b9bb5;
+  color: var(--text-muted);
   margin-bottom: 4px;
 }
 
 .path-value {
   font-size: 13px;
-  color: #3c4d68;
+  color: var(--text-body);
   line-height: 1.6;
   word-break: break-all;
 }
@@ -188,16 +188,16 @@ async function copyCode() {
 .level-desc {
   margin: 0;
   font-size: 12px;
-  color: #9aa9c4;
+  color: var(--text-muted);
   line-height: 1.6;
 }
 
 .source-note {
   margin-top: auto;
   padding-top: 12px;
-  border-top: 1px dashed #e2e9f4;
+  border-top: 1px dashed var(--border);
   font-size: 11.5px;
-  color: #9aa9c4;
+  color: var(--text-muted);
   line-height: 1.7;
 }
 </style>

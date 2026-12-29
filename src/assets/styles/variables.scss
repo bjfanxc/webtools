@@ -1,29 +1,90 @@
-// 设计令牌：现代政务信息可视化 + 轻量数据门户
+// ============================================================
+// 设计令牌 · Apple 风格简洁 + 现代 SaaS 数据门户
+// 低饱和蓝白配色：蓝色仅用于品牌、重要交互、图标与选中状态
+// ============================================================
 :root {
-  --brand: #1d5fd6;
-  --brand-bright: #2f8bff;
-  --brand-deep: #0c3a8d;
-  --brand-ink: #123c8f;
+  // ---------- 品牌 ----------
+  --brand: #2563eb;
+  --brand-hover: #1d4ed8;
+  --brand-soft: #eff4ff; // 选中/图标浅蓝底
+  --brand-softer: #f5f8ff;
+  --brand-ring: rgba(37, 99, 235, 0.16); // 聚焦光环
+  --brand-ink: #1e40af;
 
-  --page-bg: #f2f5fb;
+  // ---------- 表面 ----------
+  --page-bg: #f7f8fa;
   --card-bg: #ffffff;
-  --card-border: #e5ebf5;
-  --card-shadow: 0 1px 2px rgba(16, 42, 96, 0.05), 0 4px 14px rgba(16, 42, 96, 0.05);
-  --card-shadow-hover: 0 4px 10px rgba(16, 42, 96, 0.08), 0 10px 26px rgba(16, 42, 96, 0.1);
+  --surface-subtle: #f5f6f8; // 输入框/次级面板底
+  --hover-bg: #f5f7fa; // 节点/行悬停
+  --border: #e9edf3;
+  --border-strong: #dde3ec;
 
-  --text-primary: #1f2d3d;
-  --text-secondary: #51617d;
-  --text-muted: #8b9bb5;
+  // ---------- 文字 ----------
+  --text-title: #172033;
+  --text-body: #475569;
+  --text-muted: #94a3b8;
+  --text-faint: #b6c2d4; // 弱化数量徽标等
 
-  --city-arrow: #2f7ff0;
-  --county-dot: #3d8bff;
-  --town-dot: #a3b8d8;
+  // ---------- 阴影（柔和、克制） ----------
+  --shadow-xs: 0 1px 2px rgba(23, 32, 51, 0.04);
+  --shadow-card: 0 1px 2px rgba(23, 32, 51, 0.04), 0 4px 16px rgba(23, 32, 51, 0.04);
+  --shadow-card-hover: 0 2px 4px rgba(23, 32, 51, 0.05), 0 10px 28px rgba(23, 32, 51, 0.08);
+  --shadow-pop: 0 12px 40px rgba(23, 32, 51, 0.14), 0 2px 8px rgba(23, 32, 51, 0.06);
 
-  --hl-bg: #e9f2ff;
-  --hl-ring: #7db4ff;
-  --mark-bg: #ffe58f;
+  // ---------- 圆角 ----------
+  --radius-card: 14px;
+  --radius-md: 10px;
+  --radius-sm: 8px;
+  --radius-xs: 6px;
 
-  --radius-card: 12px;
-  --header-h: 76px;
-  --footer-h: 42px;
+  // ---------- 布局 ----------
+  --header-h: 68px;
+  --footer-h: 44px;
+  --grid-gap: 16px;
+  --page-pad: 24px;
+
+  // ---------- 树形层级 ----------
+  --twisty-color: #94a3b8;
+  --twisty-active: #2563eb;
+  --leaf-dot: #cbd5e1;
+  --guide-line: #eef1f6;
+
+  // ---------- 高亮 / 选中 ----------
+  --hl-bg: #eff4ff;
+  --hl-ring: #2563eb;
+  --mark-bg: #fde68a; // 搜索命中关键词（功能性高亮，保留琥珀色保证辨识）
+  --selected-bg: #eff4ff;
+
+  // ---------- 兼容旧令牌别名（映射到新值） ----------
+  --brand-bright: #2563eb;
+  --brand-deep: #1e40af;
+  --card-border: var(--border);
+  --card-shadow: var(--shadow-card);
+  --card-shadow-hover: var(--shadow-card-hover);
+  --text-primary: var(--text-title);
+  --text-secondary: var(--text-body);
+  --city-arrow: var(--twisty-color);
+  --county-dot: var(--leaf-dot);
+  --town-dot: var(--leaf-dot);
+
+  // ---------- Element Plus 主题对齐 ----------
+  --el-color-primary: #2563eb;
+  --el-color-primary-light-3: #5c85ee;
+  --el-color-primary-light-5: #92b0f5;
+  --el-color-primary-light-7: #c5d6fa;
+  --el-color-primary-light-8: #dce8fc;
+  --el-color-primary-light-9: #eff4ff;
+  --el-color-primary-dark-2: #1e50bc;
+  --el-border-radius-base: 8px;
+  --el-text-color-primary: #172033;
+  --el-text-color-regular: #475569;
+  --el-text-color-secondary: #94a3b8;
+  --el-border-color: #e9edf3;
+  --el-border-color-light: #e9edf3;
+  --el-border-color-lighter: #eef1f6;
+  --el-fill-color-light: #f5f7fa;
+  --el-fill-color-lighter: #f7f8fa;
+  --el-font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
 }

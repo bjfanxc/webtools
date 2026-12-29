@@ -1,42 +1,76 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
+import { Setting } from '@element-plus/icons-vue';
 import { useRegionStore } from '@/stores/region';
+import { useGridLayout } from '@/composables/useGridLayout';
+import { COLUMN_MODES } from '@/utils/layout';
 import RegionSearch from '@/components/region/RegionSearch.vue';
 
 const store = useRegionStore();
 const { meta } = storeToRefs(store);
+const { mode, columns, isAuto, setMode } = useGridLayout();
 </script>
 
 <template>
   <header class="app-header">
     <div class="header-left">
       <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 64 64" width="40" height="40">
-          <rect x="4" y="4" width="56" height="56" rx="14" fill="rgba(255,255,255,0.16)" />
-          <g stroke="rgba(255,255,255,0.4)" stroke-width="2" fill="none">
-            <path d="M14 24h36M14 40h36M24 14v36M40 14v36" />
-          </g>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
           <path
-            d="M32 16c-6.6 0-12 5.2-12 11.7 0 8.8 12 20.3 12 20.3s12-11.5 12-20.3C44 21.2 38.6 16 32 16z"
-            fill="#ffffff"
+            d="M12 2.5c-3.9 0-7 3.05-7 6.85 0 5.1 7 12.15 7 12.15s7-7.05 7-12.15c0-3.8-3.1-6.85-7-6.85z"
+            fill="currentColor"
+            opacity="0.16"
           />
-          <circle cx="32" cy="27.5" r="4.6" fill="#1d5fd6" />
+          <path
+            d="M12 2.5c-3.9 0-7 3.05-7 6.85 0 5.1 7 12.15 7 12.15s7-7.05 7-12.15c0-3.8-3.1-6.85-7-6.85z"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+          <circle cx="12" cy="9.3" r="2.5" fill="currentColor" />
         </svg>
       </div>
       <div class="title-block">
         <h1 class="site-title">中国行政区划查询</h1>
-        <p class="site-subtitle">全国省、市、区、县、乡镇四级行政区划一览</p>
+        <p class="site-subtitle">China Administrative Divisions</p>
       </div>
     </div>
 
     <RegionSearch class="header-search" />
 
     <div class="header-right">
-      <div class="version-chip">
-        <span class="dot" />
-        数据版本 {{ meta?.version ?? '—' }}
+      <div class="meta-block">
+        <span class="version-chip">
+          <span class="dot" />
+          {{ meta?.version ?? '—' }}
+        </span>
+        <span class="asof">数据截至 {{ meta?.dataAsOf ?? '—' }}</span>
       </div>
-      <div class="asof">数据截至 {{ meta?.dataAsOf ?? '—' }} · 民政部发布</div>
+
+      <el-popover placement="bottom-end" :width="264" trigger="click" popper-class="settings-pop">
+        <template #reference>
+          <button class="icon-btn" title="布局设置" aria-label="布局设置">
+            <el-icon :size="17"><Setting /></el-icon>
+          </button>
+        </template>
+        <div class="settings-panel">
+          <div class="settings-title">布局列数</div>
+          <div class="col-options">
+            <button
+              v-for="opt in COLUMN_MODES"
+              :key="String(opt.value)"
+              class="col-option"
+              :class="{ active: mode === opt.value }"
+              @click="setMode(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
+          <p class="settings-hint">
+            当前 {{ columns }} 列{{ isAuto ? '（跟随屏幕宽度自动调整）' : '（手动固定）' }}
+          </p>
+        </div>
+      </el-popover>
     </div>
   </header>
 </template>
@@ -44,17 +78,13 @@ const { meta } = storeToRefs(store);
 <style scoped lang="scss">
 .app-header {
   flex: none;
-  min-height: var(--header-h);
+  height: var(--header-h);
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 12px 24px;
-  color: #fff;
-  background:
-    radial-gradient(900px 220px at 85% -60%, rgba(255, 255, 255, 0.22), transparent 60%),
-    radial-gradient(600px 200px at 10% 130%, rgba(9, 30, 80, 0.35), transparent 60%),
-    linear-gradient(115deg, #0c3a8d 0%, #1d5fd6 52%, #2f8bff 100%);
-  box-shadow: 0 2px 12px rgba(12, 58, 141, 0.28);
+  padding: 0 var(--page-pad);
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
   position: relative;
   z-index: 20;
 }
@@ -62,15 +92,20 @@ const { meta } = storeToRefs(store);
 .header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   flex: none;
 }
 
 .logo {
+  width: 38px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.18));
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  color: var(--brand);
+  flex: none;
 }
 
 .title-block {
@@ -79,63 +114,129 @@ const { meta } = storeToRefs(store);
 
 .site-title {
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: var(--text-title);
 }
 
 .site-subtitle {
-  margin: 3px 0 0;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.82);
-  letter-spacing: 0.4px;
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.3px;
 }
 
 .header-search {
   flex: 1;
-  max-width: 620px;
+  max-width: 560px;
   margin: 0 auto;
 }
 
 .header-right {
   flex: none;
-  text-align: right;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.meta-block {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 6px;
+  gap: 3px;
 }
 
 .version-chip {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
+  gap: 6px;
+  font-size: 12px;
   font-weight: 600;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  backdrop-filter: blur(4px);
+  color: var(--text-body);
+  font-variant-numeric: tabular-nums;
 
   .dot {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
-    background: #7dffb2;
-    box-shadow: 0 0 6px rgba(125, 255, 178, 0.9);
+    background: #22c55e;
   }
 }
 
 .asof {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  color: var(--text-body);
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &:hover {
+    color: var(--brand);
+    border-color: var(--border-strong);
+    background: var(--hover-bg);
+  }
+}
+
+.settings-panel {
+  padding: 2px;
+}
+
+.settings-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-title);
+  margin-bottom: 10px;
+}
+
+.col-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.col-option {
+  padding: 7px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card-bg);
+  color: var(--text-body);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &:hover {
+    border-color: var(--border-strong);
+    background: var(--hover-bg);
+  }
+
+  &.active {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-weight: 600;
+  }
+}
+
+.settings-hint {
+  margin: 10px 0 0;
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--text-muted);
+  line-height: 1.5;
 }
 
 @media (max-width: 1100px) {
-  .site-subtitle {
-    display: none;
-  }
   .asof {
     display: none;
   }
@@ -143,6 +244,7 @@ const { meta } = storeToRefs(store);
 
 @media (max-width: 760px) {
   .app-header {
+    height: auto;
     flex-wrap: wrap;
     gap: 10px;
     padding: 10px 14px;
@@ -155,8 +257,11 @@ const { meta } = storeToRefs(store);
   .header-right {
     margin-left: auto;
   }
+  .site-subtitle {
+    display: none;
+  }
   .site-title {
-    font-size: 17px;
+    font-size: 15px;
   }
 }
 </style>
