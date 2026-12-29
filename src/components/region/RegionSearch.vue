@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Search } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
 import { useRegionSearch } from '@/composables/useRegionSearch';
-import { highlightParts, levelLabel } from '@/utils/region';
+import { highlightParts, levelLabel, copyText } from '@/utils/region';
 import type { SearchResult } from '@/types/region';
 
 const {
@@ -67,6 +68,12 @@ function pick(r: SearchResult) {
   open.value = false;
 }
 
+async function copyCode(code: string) {
+  const ok = await copyText(code);
+  if (ok) ElMessage.success(`已复制代码 ${code}`);
+  else ElMessage.error('复制失败，请手动复制');
+}
+
 function onDocMousedown(e: MouseEvent) {
   if (rootRef.value && !rootRef.value.contains(e.target as Node)) {
     open.value = false;
@@ -87,7 +94,7 @@ const showPanel = computed(() => open.value && hasKeyword.value);
         v-model="keyword"
         class="search-input"
         type="text"
-        placeholder="搜索省 / 市 / 区县 / 乡镇街道名称或行政区划代码…"
+        placeholder="搜索名称 / 代码 / 拼音 / 首字母，如：海淀区、110108、haidian、bj"
         autocomplete="off"
         spellcheck="false"
         @focus="onInputFocus"
@@ -126,7 +133,19 @@ const showPanel = computed(() => open.value && hasKeyword.value);
               <span :class="levelClass(r.level)">{{ levelLabel(r.level) }}</span>
             </span>
             <span class="result-path">{{ pathText(r) }}</span>
-            <span class="result-code">{{ r.code }}</span>
+            <span class="result-side">
+              <span class="result-code">{{ r.code }}</span>
+              <button
+                class="copy-btn"
+                title="复制行政区划代码"
+                @click.stop="copyCode(r.code)"
+              >
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="none">
+                  <rect x="5" y="5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+                  <path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" stroke="currentColor" stroke-width="1.4" />
+                </svg>
+              </button>
+            </span>
           </button>
         </div>
         <div v-else class="result-empty">未找到匹配的行政区划，请更换关键词</div>
@@ -290,13 +309,40 @@ const showPanel = computed(() => open.value && hasKeyword.value);
   text-overflow: ellipsis;
 }
 
-.result-code {
+.result-side {
   grid-column: 2;
   grid-row: 1 / span 2;
   align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.result-code {
   font-size: 11.5px;
   font-family: 'SFMono-Regular', Consolas, 'Courier New', monospace;
   color: #9aa9c4;
+}
+
+.copy-btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #e2e9f4;
+  border-radius: 6px;
+  background: #fff;
+  color: #8b9bb5;
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &:hover {
+    color: var(--brand);
+    border-color: #bcd4f7;
+    background: #f0f6ff;
+  }
 }
 
 .result-empty {

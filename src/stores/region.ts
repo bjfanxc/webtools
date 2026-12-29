@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { computed, reactive, ref, nextTick } from 'vue';
+import { computed, reactive, ref, shallowRef, nextTick } from 'vue';
 import axios from 'axios';
 import type {
   RegionDataset,
@@ -7,6 +7,7 @@ import type {
   RegionStats,
   SearchEntry,
 } from '@/types/region';
+import { buildSearchIndex } from '@/utils/search';
 
 /**
  * 行政区划全局状态：
@@ -16,7 +17,8 @@ import type {
  * - 搜索定位与高亮
  */
 export const useRegionStore = defineStore('region', () => {
-  const dataset = ref<RegionDataset | null>(null);
+  // 数据集与索引为静态只读数据，使用 shallowRef 避免对 4.2 万节点做深度响应式代理
+  const dataset = shallowRef<RegionDataset | null>(null);
   const loading = ref(false);
   const loadError = ref('');
 
@@ -26,8 +28,8 @@ export const useRegionStore = defineStore('region', () => {
   const pathMap = new Map<string, string[]>();
   /** code -> 所属省级代码 */
   const provinceCodeMap = new Map<string, string>();
-  /** 搜索索引（扁平化全部节点） */
-  const searchIndex = ref<SearchEntry[]>([]);
+  /** 搜索索引（扁平化全部节点，含拼音，加载时一次性预处理） */
+  const searchIndex = shallowRef<SearchEntry[]>([]);
 
   /** 展开的节点代码集合 */
   const expanded = reactive(new Set<string>());
@@ -37,7 +39,7 @@ export const useRegionStore = defineStore('region', () => {
   const locatedProvince = ref('');
   /** 详情抽屉 */
   const detailVisible = ref(false);
-  const detailNode = ref<RegionNode | null>(null);
+  const detailNode = shallowRef<RegionNode | null>(null);
 
   let highlightTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -62,27 +64,17 @@ export const useRegionStore = defineStore('region', () => {
     nodeMap.clear();
     pathMap.clear();
     provinceCodeMap.clear();
-    const entries: SearchEntry[] = [];
+    // 路径/父级索引覆盖全部节点（含无代码的"资料暂缺"节点）
     const walk = (n: RegionNode, path: string[], provinceCode: string) => {
       const here = [...path, n.name];
       nodeMap.set(n.code, n);
       pathMap.set(n.code, here);
       provinceCodeMap.set(n.code, provinceCode);
-      if (n.code) {
-        entries.push({
-          code: n.code,
-          name: n.name,
-          lowerName: n.name.toLowerCase(),
-          level: n.level,
-          path: here,
-          provinceCode,
-          node: n,
-        });
-      }
       n.children.forEach((c) => walk(c, here, provinceCode));
     };
     provinces.value.forEach((p) => walk(p, [], p.code));
-    searchIndex.value = entries;
+    // 搜索索引（含拼音）由纯函数模块一次性构建
+    searchIndex.value = buildSearchIndex(provinces.value);
   }
 
   /** 默认展开深度：省级 + 地级（县级可见，乡级按需展开，避免一次性渲染数万节点） */
@@ -189,7 +181,7 @@ export const useRegionStore = defineStore('region', () => {
     highlightTimer = setTimeout(() => {
       highlightCode.value = '';
       locatedProvince.value = '';
-    }, 3000);
+    }, 2000);
   }
 
   function openDetail(node: RegionNode) {

@@ -56,6 +56,10 @@ export interface SearchEntry {
   name: string;
   /** 小写名称，用于模糊匹配 */
   lowerName: string;
+  /** 全拼（无声调、ü→v），如 beijingshi */
+  py: string;
+  /** 拼音首字母，如 bjs */
+  initials: string;
   level: RegionLevel;
   /** 完整路径名称（不含全国），如 ["河北省","石家庄市","长安区"] */
   path: string[];

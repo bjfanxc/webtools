@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
+import { ElMessage } from 'element-plus';
 import { useRegionStore } from '@/stores/region';
-import { LEVEL_DESCRIPTIONS, levelLabel } from '@/utils/region';
+import { LEVEL_DESCRIPTIONS, levelLabel, copyText } from '@/utils/region';
 
 const store = useRegionStore();
 const { detailVisible, detailNode, meta } = storeToRefs(store);
@@ -13,6 +14,13 @@ const path = computed(() => (node.value ? store.pathOf(node.value.code) : []));
 const levelDesc = computed(() =>
   node.value ? LEVEL_DESCRIPTIONS[node.value.level] : ''
 );
+
+async function copyCode() {
+  if (!node.value?.code) return;
+  const ok = await copyText(node.value.code);
+  if (ok) ElMessage.success(`已复制代码 ${node.value.code}`);
+  else ElMessage.error('复制失败，请手动复制');
+}
 </script>
 
 <template>
@@ -32,7 +40,15 @@ const levelDesc = computed(() =>
 
       <el-descriptions :column="1" border size="default">
         <el-descriptions-item label="行政区划代码">
-          <code class="code">{{ node.code || '资料暂缺' }}</code>
+          <span class="code-line">
+            <code class="code">{{ node.code || '资料暂缺' }}</code>
+            <button v-if="node.code" class="copy-btn" title="复制代码" @click="copyCode">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none">
+                <rect x="5" y="5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+                <path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5" stroke="currentColor" stroke-width="1.4" />
+              </svg>
+            </button>
+          </span>
         </el-descriptions-item>
         <el-descriptions-item label="行政区划级别">
           {{ levelLabel(node.level) }}（level {{ node.level }}）
@@ -121,6 +137,32 @@ const levelDesc = computed(() =>
   padding: 2px 8px;
   border-radius: 5px;
   color: var(--brand-ink);
+}
+
+.code-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #e2e9f4;
+  border-radius: 6px;
+  background: #fff;
+  color: #8b9bb5;
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &:hover {
+    color: var(--brand);
+    border-color: #bcd4f7;
+    background: #f0f6ff;
+  }
 }
 
 .path-block {

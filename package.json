@@ -9,13 +9,15 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit -p tsconfig.app.json",
-    "fetch-data": "node scripts/fetch-regions.mjs"
+    "fetch-data": "node scripts/fetch-regions.mjs",
+    "test-search": "node --experimental-strip-types scripts/test-search.ts"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",
     "axios": "^1.8.4",
     "element-plus": "^2.10.0",
     "pinia": "^3.0.1",
+    "pinyin-pro": "^3.29.5",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0"
   },
