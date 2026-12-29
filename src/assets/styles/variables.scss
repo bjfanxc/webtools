@@ -1,0 +1,29 @@
+// 设计令牌：现代政务信息可视化 + 轻量数据门户
+:root {
+  --brand: #1d5fd6;
+  --brand-bright: #2f8bff;
+  --brand-deep: #0c3a8d;
+  --brand-ink: #123c8f;
+
+  --page-bg: #f2f5fb;
+  --card-bg: #ffffff;
+  --card-border: #e5ebf5;
+  --card-shadow: 0 1px 2px rgba(16, 42, 96, 0.05), 0 4px 14px rgba(16, 42, 96, 0.05);
+  --card-shadow-hover: 0 4px 10px rgba(16, 42, 96, 0.08), 0 10px 26px rgba(16, 42, 96, 0.1);
+
+  --text-primary: #1f2d3d;
+  --text-secondary: #51617d;
+  --text-muted: #8b9bb5;
+
+  --city-arrow: #2f7ff0;
+  --county-dot: #3d8bff;
+  --town-dot: #a3b8d8;
+
+  --hl-bg: #e9f2ff;
+  --hl-ring: #7db4ff;
+  --mark-bg: #ffe58f;
+
+  --radius-card: 12px;
+  --header-h: 76px;
+  --footer-h: 42px;
+}

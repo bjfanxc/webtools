@@ -1,0 +1,161 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { storeToRefs } from 'pinia';
+import { useRegionStore } from '@/stores/region';
+import { LEVEL_DESCRIPTIONS, levelLabel } from '@/utils/region';
+
+const store = useRegionStore();
+const { detailVisible, detailNode, meta } = storeToRefs(store);
+
+const node = computed(() => detailNode.value);
+const parent = computed(() => (node.value ? store.parentOf(node.value.code) : null));
+const path = computed(() => (node.value ? store.pathOf(node.value.code) : []));
+const levelDesc = computed(() =>
+  node.value ? LEVEL_DESCRIPTIONS[node.value.level] : ''
+);
+</script>
+
+<template>
+  <el-drawer
+    v-model="detailVisible"
+    title="行政区划详情"
+    size="380px"
+    direction="rtl"
+    :z-index="300"
+  >
+    <div v-if="node" class="detail-body">
+      <div class="detail-hero">
+        <span class="lv-tag" :class="`lv${node.level}`">{{ levelLabel(node.level) }}</span>
+        <h2 class="detail-name">{{ node.name }}</h2>
+        <p class="detail-type">{{ node.type || levelDesc }}</p>
+      </div>
+
+      <el-descriptions :column="1" border size="default">
+        <el-descriptions-item label="行政区划代码">
+          <code class="code">{{ node.code || '资料暂缺' }}</code>
+        </el-descriptions-item>
+        <el-descriptions-item label="行政区划级别">
+          {{ levelLabel(node.level) }}（level {{ node.level }}）
+        </el-descriptions-item>
+        <el-descriptions-item label="上级行政区划">
+          <template v-if="parent">{{ parent.name }}（{{ parent.code }}）</template>
+          <template v-else>全国</template>
+        </el-descriptions-item>
+        <el-descriptions-item label="下级行政区划数量">
+          {{ node.children.length }} 个
+        </el-descriptions-item>
+        <el-descriptions-item label="有效状态">
+          <el-tag v-if="node.status === 'active'" type="success" size="small">正常</el-tag>
+          <el-tag v-else type="info" size="small">数据暂缺</el-tag>
+        </el-descriptions-item>
+      </el-descriptions>
+
+      <div class="path-block">
+        <div class="path-label">完整路径</div>
+        <div class="path-value">全国 / {{ path.join(' / ') }}</div>
+      </div>
+
+      <p class="level-desc">{{ levelDesc }}</p>
+
+      <div class="source-note">
+        数据来源：{{ meta?.source ?? '民政部 · 国家地名信息库' }}<br />
+        数据截至 {{ meta?.dataAsOf ?? '—' }} · 版本 {{ meta?.version ?? '—' }}
+      </div>
+    </div>
+  </el-drawer>
+</template>
+
+<style scoped lang="scss">
+.detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.detail-hero {
+  padding: 4px 2px 0;
+}
+
+.lv-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 5px;
+
+  &.lv1 {
+    background: #1d5fd6;
+    color: #fff;
+  }
+  &.lv2 {
+    background: #e3eeff;
+    color: #1d5fd6;
+  }
+  &.lv3 {
+    background: #e6f6f2;
+    color: #0e9f7a;
+  }
+  &.lv4 {
+    background: #f1f3f8;
+    color: #7c8ba6;
+  }
+}
+
+.detail-name {
+  margin: 8px 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #1f2d3d;
+}
+
+.detail-type {
+  margin: 0;
+  font-size: 12.5px;
+  color: #8b9bb5;
+}
+
+.code {
+  font-family: 'SFMono-Regular', Consolas, 'Courier New', monospace;
+  font-size: 13px;
+  background: #f3f6fc;
+  padding: 2px 8px;
+  border-radius: 5px;
+  color: var(--brand-ink);
+}
+
+.path-block {
+  background: #f7faff;
+  border: 1px solid #e8eff9;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.path-label {
+  font-size: 11.5px;
+  color: #8b9bb5;
+  margin-bottom: 4px;
+}
+
+.path-value {
+  font-size: 13px;
+  color: #3c4d68;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.level-desc {
+  margin: 0;
+  font-size: 12px;
+  color: #9aa9c4;
+  line-height: 1.6;
+}
+
+.source-note {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px dashed #e2e9f4;
+  font-size: 11.5px;
+  color: #9aa9c4;
+  line-height: 1.7;
+}
+</style>
