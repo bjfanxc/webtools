@@ -45,14 +45,6 @@ export interface RegionMapStats {
   missingProvinces: string[];
 }
 
-export type MapMetric = 'subTotal' | 'cityCount' | 'countyCount';
-
-export const MAP_METRIC_LABELS: Record<MapMetric, string> = {
-  subTotal: '下级总数',
-  cityCount: '地级单位',
-  countyCount: '县级单位',
-};
-
 /** 由当前版本省级树构建确定性地图统计 */
 export function buildRegionMapStats(provinces: readonly RegionNode[]): RegionMapStats {
   const out: ProvinceMapStat[] = [];

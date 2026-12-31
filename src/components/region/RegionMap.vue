@@ -2,8 +2,8 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import type { RegionNode } from '@/types/region';
 import type { MapVersionManifest } from '@/types/map-boundary';
-import type { RegionMapStats, MapMetric, ProvinceMapStat, DivisionStat } from '@/utils/region-map-stats';
-import { MAP_METRIC_LABELS, buildDivisionMapStats } from '@/utils/region-map-stats';
+import type { RegionMapStats, ProvinceMapStat, DivisionStat } from '@/utils/region-map-stats';
+import { buildDivisionMapStats } from '@/utils/region-map-stats';
 import { shortProvinceName, shortDivisionName, placeProvinceLabel, type LabelPlacement } from '@/utils/region-map-labels';
 import {
   VB_W,
@@ -58,7 +58,6 @@ const drillError = ref('');
 const loading = ref(true);
 const drillLoading = ref(false);
 const legacyFallback = ref(false);
-const metric = ref<MapMetric>('subTotal');
 const showLabels = ref(true);
 const drillLevel = ref<1 | 2 | 3>(1);
 const provinceCode = ref('');
@@ -173,47 +172,36 @@ function findStat(f: BoundaryFeature): ProvinceMapStat | DivisionStat | null {
   return (code ? d.byCode.get(code) : null) ?? d.byName.get(name) ?? null;
 }
 
-function metricValue(s: ProvinceMapStat | DivisionStat | null): number {
+/** 统一填色指标：当前层级的下级总数（省级＝地级+县级+乡级，地级＝县级+乡级，县级＝乡级） */
+function statValue(s: ProvinceMapStat | DivisionStat | null): number {
   if (!s || s.missingData) return 0;
-  if ('cityCount' in s) {
-    if (metric.value === 'cityCount') return s.cityCount;
-    if (metric.value === 'countyCount') return s.countyCount;
-    return s.subTotal;
-  }
-  const d = s as DivisionStat;
-  if (metric.value === 'cityCount') return d.childCount;
-  if (metric.value === 'countyCount') return d.grandChildCount;
-  return d.subTotal;
+  return s.subTotal;
 }
 
-const metricLabels = computed<Record<MapMetric, string>>(() => {
-  if (drillLevel.value === 1) return MAP_METRIC_LABELS;
-  if (drillLevel.value === 2) return { subTotal: '下级总数', cityCount: '县级单位', countyCount: '乡级单位' };
-  return { subTotal: '乡级单位', cityCount: '乡级单位', countyCount: '乡级单位' };
-});
+const legendTitle = computed(() => (drillLevel.value === 3 ? '乡级单位' : '下级总数'));
 
-const maxMetric = computed(() => {
+const maxStat = computed(() => {
   const items = drillLevel.value === 1 ? (props.stats?.provinces ?? []) : divisionStats.value.items;
-  return Math.max(1, ...items.filter((s) => !s.missingData).map((s) => metricValue(s)));
+  return Math.max(1, ...items.filter((s) => !s.missingData).map((s) => statValue(s)));
 });
 
 const SCALE_LO = [224, 236, 253];
 const SCALE_HI = [37, 99, 235];
-function metricRatio(f: BoundaryFeature): number {
+function statRatio(f: BoundaryFeature): number {
   const s = findStat(f);
   if (!s || s.missingData) return -1;
-  const n = metricValue(s);
+  const n = statValue(s);
   if (n === 0) return 0;
-  return Math.pow(Math.min(1, n / maxMetric.value), 0.7);
+  return Math.pow(Math.min(1, n / maxStat.value), 0.7);
 }
 function fillFor(f: BoundaryFeature): string {
-  const t = metricRatio(f);
+  const t = statRatio(f);
   if (t < 0) return '#eef0f4';
   if (t === 0) return '#f1f3f7';
   return lerpColor(SCALE_LO, SCALE_HI, t);
 }
 function labelDark(f: BoundaryFeature): boolean {
-  return metricRatio(f) < 0.58;
+  return statRatio(f) < 0.58;
 }
 
 function isSelected(f: BoundaryFeature): boolean {
@@ -350,7 +338,7 @@ const hainanInsetPath = computed(() => {
 });
 
 const legendStops = computed(() => {
-  const max = maxMetric.value;
+  const max = maxStat.value;
   return [0, 0.25, 0.5, 0.75, 1].map((t) => ({
     t,
     n: Math.round(max * t),
@@ -434,16 +422,6 @@ onMounted(async () => {
         >
           {{ drillLevel === 1 ? '省名' : '地名' }}
         </button>
-        <div class="metric-switch" role="group" aria-label="填色口径">
-          <button
-            v-for="(label, key) in metricLabels"
-            :key="key"
-            :class="{ active: metric === key }"
-            @click="metric = key as MapMetric"
-          >
-            {{ label }}
-          </button>
-        </div>
       </div>
     </div>
 
@@ -562,7 +540,7 @@ onMounted(async () => {
 
       <div class="map-foot">
         <div class="legend">
-          <span class="legend-title">{{ metricLabels[metric] }}</span>
+          <span class="legend-title">{{ legendTitle }}</span>
           <span v-for="s in legendStops" :key="s.t" class="legend-stop">
             <i :style="{ background: s.color }" />{{ s.n }}
           </span>
@@ -637,31 +615,6 @@ onMounted(async () => {
     color: var(--brand);
     border-color: var(--brand);
     font-weight: 600;
-  }
-}
-.metric-switch {
-  display: inline-flex;
-  gap: 4px;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--page-bg);
-  button {
-    border: 0;
-    background: transparent;
-    color: var(--text-muted);
-    font-size: 11.5px;
-    padding: 5px 10px;
-    border-radius: 5px;
-    cursor: pointer;
-    transition: all 0.15s;
-    &:hover { color: var(--text-body); }
-    &.active {
-      background: var(--card-bg);
-      color: var(--brand);
-      font-weight: 600;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-    }
   }
 }
 .map-breadcrumb {
@@ -919,8 +872,5 @@ onMounted(async () => {
 }
 .meta-warn {
   color: #b45309;
-}
-@media (max-width: 760px) {
-  .metric-switch button { padding: 5px 7px; font-size: 11px; }
 }
 </style>

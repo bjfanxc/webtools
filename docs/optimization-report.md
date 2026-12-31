@@ -53,6 +53,7 @@
 2. **搜索语义与去重**：输入框 `role="combobox"` + `aria-expanded`/`aria-controls`，结果列表 `role="listbox"`、结果项 `role="option"` + `aria-selected`；结果 `:key="r.code || \`${r.name}-${i}\`"` 防止空代码节点 key 碰撞；空代码结果显示「资料暂缺」且不提供复制按钮。
 3. **地图可访问性**：`RegionMap` 与 `DiffSpatialMap` 的要素路径增加 `tabindex="0"`、`role="button"`、中文 `aria-label`（名称+级别+统计/变更数），支持 Enter / Space 触发选中或下钻，并补充 `:focus-visible` 焦点样式。
 4. **地图交互**：两幅地图均提供 `+ / − / 复位` 按钮、缩放比例提示与滚轮缩放；差异地图新增变更类型分层口径切换。
+5. **回到顶部**：新增全局悬浮组件 `src/components/common/BackToTop.vue`（挂在 `App.vue`），监听主滚动区 `.app-main`，滚动超过 360px 后淡入出现、点击平滑回到顶部并把焦点交还内容区；位置固定于页脚上方（`bottom` 随页脚实际高度动态计算，不遮挡页脚），移动端收敛为 40px 圆形图标按钮，支持 `prefers-reduced-motion` 与键盘焦点样式。与省份快速锚点条形成「快速定位 ↔ 一键回顶」闭环，总览、地图、比较、质量页均可用。回归脚本新增 2 项断言（出现位置与点击回顶隐藏）。
 
 ## 四、测试、工程化与版本控制
 
@@ -72,7 +73,7 @@
 | `npm test` | 1127 项断言全部通过（见下表） |
 | `npm run verify-snapshot` | 2025 版本 17/17 通过 |
 | `npm run build` | 通过（构建时间约 18s） |
-| UI 回归 `node scripts/screenshot.mjs` | 55/55 通过，0 控制台/运行时错误 |
+| UI 回归 `node scripts/screenshot.mjs` | 58/58 通过（含回到顶部 2 项、地图口径按钮移除校验），0 控制台/运行时错误 |
 | 搜索快捷键实测 | `/` 聚焦 `.search-input`；`Ctrl+K` 聚焦并全选，输入正常出结果 |
 | 官方数据核对 | `public/data/region-data.json`、既有快照/注册表/抓取脚本 `git diff` 为空；高德 key 未落盘 |
 
@@ -103,7 +104,7 @@
 | 导出工具 | 32 |
 | **合计** | **1127** |
 
-> 备注：首次在 dev server 上跑回归时，因新增按需组件触发 Vite 依赖预构建刷新，`VersionCompare.vue` 动态导入出现一次 `504 Outdated Optimize Dep`；依赖预构建完成后重跑 55/55 全部通过，与生产构建无关。
+> 备注：首次在 dev server 上跑回归时，因新增按需组件触发 Vite 依赖预构建刷新，`VersionCompare.vue` 动态导入出现一次 `504 Outdated Optimize Dep`；依赖预构建完成后重跑 55/55 全部通过，与生产构建无关；后续补充回到顶部与地图口径按钮移除断言后复跑为 58/58。
 
 ## 六、未纳入本轮 / 后续事项
 

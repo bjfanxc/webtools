@@ -13,6 +13,7 @@ declare module 'vue' {
   export interface GlobalComponents {
     AppFooter: typeof import('./components/layout/AppFooter.vue')['default']
     AppHeader: typeof import('./components/layout/AppHeader.vue')['default']
+    BackToTop: typeof import('./components/common/BackToTop.vue')['default']
     ChangeRow: typeof import('./components/compare/ChangeRow.vue')['default']
     CompareFilterBar: typeof import('./components/compare/CompareFilterBar.vue')['default']
     CompareStatCards: typeof import('./components/compare/CompareStatCards.vue')['default']

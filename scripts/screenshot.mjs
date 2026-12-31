@@ -87,6 +87,29 @@ for (const vp of VIEWPORTS) {
   const metricTexts = await page.$$eval('.metric-value', (els) => els.map((e) => e.textContent.replace(/[^\d]/g, '')));
   ok('数据统计动态计算', JSON.stringify(metricTexts) === JSON.stringify(['34', '333', '2845', '38699']), metricTexts.join('/'));
 
+  // 回到顶部悬浮按钮：滚动后出现 → 点击回顶 → 隐藏
+  await page.evaluate(() => document.querySelector('.app-main').scrollTo({ top: 1200, behavior: 'instant' }));
+  await page.waitForSelector('.back-top', { timeout: 5000 });
+  const backTopInfo = await page.evaluate(() => {
+    const btn = document.querySelector('.back-top');
+    const footer = document.querySelector('.app-footer');
+    const r = btn.getBoundingClientRect();
+    return {
+      visible: r.width > 0 && r.height > 0,
+      aboveFooter: r.bottom <= footer.getBoundingClientRect().top + 1,
+      label: btn.getAttribute('aria-label'),
+    };
+  });
+  ok(
+    '滚动后出现回到顶部按钮',
+    backTopInfo.visible && backTopInfo.label === '回到页面顶部' && backTopInfo.aboveFooter,
+    `位于页脚上方=${backTopInfo.aboveFooter}`
+  );
+  await page.click('.back-top');
+  await page.waitForFunction(() => document.querySelector('.app-main').scrollTop === 0, { timeout: 8000 });
+  await page.waitForTimeout(350);
+  ok('点击回到顶部并隐藏按钮', (await page.$$('.back-top')).length === 0);
+
   // 默认列数（1440 → 5）
   ok('1440px 自动 5 列', (await gridCols(page)) === 5);
 
@@ -232,7 +255,7 @@ for (const vp of VIEWPORTS) {
   ok('边界几何 MultiPolygon', geo.firstType === 'MultiPolygon', geo.firstType);
   ok('34 省边界完整覆盖', geo.complete && geo.features === 34 && geo.expected === 34, `${geo.features}/${geo.expected} complete=${geo.complete}`);
 
-  // 当前版本行政区划地图（/map）：真实数据渲染 + 点击下钻 + 口径切换
+  // 当前版本行政区划地图（/map）：真实数据渲染 + 点击下钻
   await page.goto(`${BASE}/map`, { waitUntil: 'networkidle', timeout: 60000 });
   await page.waitForSelector('.map-svg path', { timeout: 30000 });
   await page.waitForTimeout(400);
@@ -240,11 +263,11 @@ for (const vp of VIEWPORTS) {
     title: document.querySelector('.map-title-main')?.textContent?.trim() ?? '',
     paths: document.querySelectorAll('.map-svg > g > path').length,
     inset: !!document.querySelector('.inset-land'),
-    metrics: document.querySelectorAll('.metric-switch button').length,
+    metricSwitch: document.querySelectorAll('.metric-switch').length,
     note: document.querySelector('.panel-foot')?.textContent ?? '',
   }));
   ok('当前版本地图渲染 34 省', mapInfo.title.includes('全国行政区划地图') && mapInfo.paths === 35 && mapInfo.inset, `${mapInfo.paths - 1} 省 + 插图`);
-  ok('填色口径切换可用', mapInfo.metrics === 3, `${mapInfo.metrics} 口径`);
+  ok('已移除填色口径切换按钮', mapInfo.metricSwitch === 0, `${mapInfo.metricSwitch} 个`);
   ok('地图页隐藏无效树操作栏', (await page.$$('.stats-overview .toolbar')).length === 0, '已隐藏');
 
   // 点击广东省（adcode 升序第 19 个）→ 右侧展示下级地级清单
@@ -284,6 +307,7 @@ for (const vp of VIEWPORTS) {
       panelTitle: document.querySelector('.panel-title')?.textContent?.trim() ?? '',
     }));
     ok('清单点击联动下钻县级多边形', countyLvl.crumb.split('/').length >= 3 && countyLvl.paths > 0, `${countyLvl.panelTitle} ${countyLvl.paths} 县级`);
+    ok('县级视图图例标题为乡级单位', (await page.$eval('.legend-title', (e) => e.textContent.trim())) === '乡级单位', '乡级单位');
     await page.locator('.map-layout').screenshot({ path: path.join(SHOT_DIR, 'region-map-drill-county.png') });
 
     await page.getByRole('button', { name: '全国', exact: true }).click();
@@ -304,9 +328,11 @@ for (const vp of VIEWPORTS) {
     await page.waitForTimeout(300);
   }
 
-  await page.getByRole('button', { name: '县级单位' }).click();
-  await page.waitForTimeout(150);
-  ok('填色口径切换生效', (await page.$eval('.legend-title', (e) => e.textContent.trim())) === '县级单位', '县级单位');
+  ok(
+    '全国视图图例固定为下级总数',
+    (await page.$eval('.legend-title', (e) => e.textContent.trim())) === '下级总数',
+    '下级总数'
+  );
 
   const labels = await page.evaluate(() => ({
     texts: Array.from(document.querySelectorAll('.map-labels text')).map((e) => e.textContent.trim()),

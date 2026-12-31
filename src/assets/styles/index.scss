@@ -48,6 +48,11 @@ body {
   overflow-y: auto;
   overflow-x: hidden;
   scroll-behavior: smooth;
+
+  // 回到顶部后焦点交还内容区，不显示焦点外框
+  &:focus {
+    outline: none;
+  }
 }
 
 // ---------- 滚动条（纤细、低对比） ----------

@@ -26,7 +26,7 @@ npm run build      # 生产构建（输出 dist/）
 npm run preview    # 本地预览构建产物
 ```
 
-搜索快捷键：`/` 聚焦搜索框，`Ctrl/Cmd + K` 聚焦并全选关键词。
+搜索快捷键：`/` 聚焦搜索框，`Ctrl/Cmd + K` 聚焦并全选关键词。滚动后右下角出现「回到顶部」悬浮按钮（位于页脚上方，移动端仅图标），点击平滑回顶；与总览页顶部省份快速定位条配合使用。
 
 ## 测试与校验
 
@@ -34,7 +34,7 @@ npm run preview    # 本地预览构建产物
 npm run typecheck       # vue-tsc 类型检查
 npm test                # 全量单元测试（适配器 / 快照 / 版本 / 差异 / 地图 / 导出工具）
 npm run verify-snapshot # 重算 SHA-256 并逐节点校验官方快照（17 项检查）
-npm run screenshot      # UI 截图与 55 项业务回归（需先 npm run dev，依赖系统 Chrome/Edge）
+npm run screenshot      # UI 截图与 58 项业务回归（需先 npm run dev，依赖系统 Chrome/Edge）
 ```
 
 测试不依赖浏览器运行环境，Node 22（`--experimental-strip-types`）可直接执行。
