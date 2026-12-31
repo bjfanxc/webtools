@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue';
-import { useRegionStore } from '@/stores/region';
-import { searchEntries } from '@/utils/search';
-import type { SearchResult } from '@/types/region';
+import { useRegionStore } from '../stores/region.ts';
+import { searchEntries } from '../utils/search.ts';
+import type { SearchResult } from '../types/region.ts';
 
 const MAX_RESULTS = 50;
 const DEBOUNCE_MS = 120;
@@ -43,6 +43,12 @@ export function useRegionSearch() {
     debouncedKeyword.value = '';
     activeIndex.value = 0;
   }
+
+  // 版本切换 / 数据重新注入：清空关键词与结果，避免旧关键词在新索引上产生误导结果
+  watch(
+    () => store.datasetRevision,
+    () => clear()
+  );
 
   function moveActive(delta: number) {
     const len = results.value.length;

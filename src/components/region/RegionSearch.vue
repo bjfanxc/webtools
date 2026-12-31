@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { Search } from '@element-plus/icons-vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage } from 'element-plus/es/components/message/index';
 import { useRegionSearch } from '@/composables/useRegionSearch';
 import { highlightParts, levelLabel, copyText } from '@/utils/region';
 import type { SearchResult } from '@/types/region';
@@ -14,12 +15,43 @@ const {
   select,
   clear,
   moveActive,
-  selectActive,
 } = useRegionSearch();
+
+const route = useRoute();
+const router = useRouter();
 
 const open = ref(false);
 const rootRef = ref<HTMLElement | null>(null);
 const listRef = ref<HTMLElement | null>(null);
+const inputRef = ref<HTMLInputElement | null>(null);
+
+function focusSearch(selectAll = false) {
+  const el = inputRef.value;
+  if (!el) return;
+  el.focus();
+  if (selectAll) el.select();
+}
+
+/** 全局快捷键：`/` 聚焦搜索；Ctrl/Cmd+K 聚焦并全选当前关键词 */
+function onGlobalKeydown(e: KeyboardEvent) {
+  if (e.defaultPrevented || e.isComposing) return;
+  const target = e.target as HTMLElement | null;
+  const tag = target?.tagName?.toLowerCase();
+  const editing =
+    tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable === true;
+
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    focusSearch(true);
+    open.value = true;
+    return;
+  }
+  if (e.key === '/' && !editing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    focusSearch();
+    open.value = true;
+  }
+}
 
 const levelClass = (lv: number) => `lv-tag lv${lv}`;
 
@@ -47,9 +79,9 @@ function onKeydown(e: KeyboardEvent) {
     scrollActiveIntoView();
   } else if (e.key === 'Enter') {
     e.preventDefault();
-    if (results.value.length) {
-      selectActive();
-      open.value = false;
+    const target = results.value[activeIndex.value];
+    if (target) {
+      void locateResult(target);
     }
   } else if (e.key === 'Escape') {
     open.value = false;
@@ -63,9 +95,17 @@ function scrollActiveIntoView() {
   });
 }
 
-function pick(r: SearchResult) {
-  select(r);
+async function locateResult(r: SearchResult) {
   open.value = false;
+  if (route.path !== '/') {
+    await router.push('/');
+    await nextTick();
+  }
+  select(r);
+}
+
+function pick(r: SearchResult) {
+  void locateResult(r);
 }
 
 async function copyCode(code: string) {
@@ -80,8 +120,14 @@ function onDocMousedown(e: MouseEvent) {
   }
 }
 
-onMounted(() => document.addEventListener('mousedown', onDocMousedown));
-onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMousedown));
+onMounted(() => {
+  document.addEventListener('mousedown', onDocMousedown);
+  document.addEventListener('keydown', onGlobalKeydown);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('mousedown', onDocMousedown);
+  document.removeEventListener('keydown', onGlobalKeydown);
+});
 
 const showPanel = computed(() => open.value && hasKeyword.value);
 </script>
@@ -91,15 +137,22 @@ const showPanel = computed(() => open.value && hasKeyword.value);
     <div class="search-box">
       <el-icon class="search-icon"><Search /></el-icon>
       <input
+        ref="inputRef"
         v-model="keyword"
         class="search-input"
         type="text"
+        role="combobox"
+        aria-label="搜索行政区划"
+        aria-autocomplete="list"
+        :aria-expanded="showPanel"
+        :aria-controls="showPanel ? 'region-search-list' : undefined"
         placeholder="搜索名称 / 代码 / 拼音 / 首字母，如：海淀区、110108、haidian、bj"
         autocomplete="off"
         spellcheck="false"
         @focus="onInputFocus"
         @keydown="onKeydown"
       />
+      <kbd v-if="!keyword" class="search-kbd" title="按 / 或 Ctrl+K 聚焦搜索">/</kbd>
       <button v-if="keyword" class="clear-btn" title="清空" @click="clear">
         <svg viewBox="0 0 16 16" width="13" height="13">
           <path
@@ -114,11 +167,13 @@ const showPanel = computed(() => open.value && hasKeyword.value);
 
     <transition name="panel">
       <div v-if="showPanel" class="search-panel">
-        <div v-if="results.length" ref="listRef" class="result-list">
+        <div v-if="results.length" id="region-search-list" ref="listRef" class="result-list" role="listbox">
           <button
             v-for="(r, i) in results"
-            :key="r.code"
+            :key="r.code || `${r.name}-${i}`"
             class="result-item"
+            role="option"
+            :aria-selected="i === activeIndex"
             :class="{ active: i === activeIndex }"
             @mouseenter="activeIndex = i"
             @click="pick(r)"
@@ -134,10 +189,12 @@ const showPanel = computed(() => open.value && hasKeyword.value);
             </span>
             <span class="result-path">{{ pathText(r) }}</span>
             <span class="result-side">
-              <span class="result-code">{{ r.code }}</span>
+              <span class="result-code">{{ r.code || '资料暂缺' }}</span>
               <button
+                v-if="r.code"
                 class="copy-btn"
                 title="复制行政区划代码"
+                aria-label="复制行政区划代码"
                 @click.stop="copyCode(r.code)"
               >
                 <svg viewBox="0 0 16 16" width="13" height="13" fill="none">
@@ -151,8 +208,7 @@ const showPanel = computed(() => open.value && hasKeyword.value);
         <div v-else class="result-empty">未找到匹配的行政区划，请更换关键词</div>
         <div class="panel-footer">
           <span>共 {{ results.length }} 条结果{{ results.length >= 50 ? '（仅显示前 50 条）' : '' }}</span>
-          <span class="keys">↑↓ 选择 · Enter 定位 · Esc 关闭</span>
-        </div>
+          <span class="keys">↑↓ 选择 · Enter 定位 · Esc 关闭</span>        </div>
       </div>
     </transition>
   </div>
@@ -203,6 +259,23 @@ const showPanel = computed(() => open.value && hasKeyword.value);
   &::placeholder {
     color: var(--text-muted);
   }
+}
+
+.search-kbd {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--card-bg);
+  font-size: 11px;
+  font-family: 'SFMono-Regular', Consolas, 'Courier New', monospace;
+  color: var(--text-muted);
+  line-height: 1;
 }
 
 .clear-btn {

@@ -1,5 +1,5 @@
 import { storeToRefs } from 'pinia';
-import { useRegionStore } from '@/stores/region';
+import { useRegionStore } from '../stores/region.ts';
 
 /**
  * 树形展开/折叠交互封装。

@@ -1,26 +1,26 @@
 import { defineStore } from 'pinia';
 import { computed, reactive, ref, shallowRef, nextTick } from 'vue';
-import axios from 'axios';
 import type {
   RegionDataset,
   RegionNode,
   RegionStats,
   SearchEntry,
-} from '@/types/region';
-import { buildSearchIndex } from '@/utils/search';
+} from '../types/region.ts';
+import { buildSearchIndex } from '../utils/search.ts';
 
 /**
  * 行政区划全局状态：
- * - 数据集加载（运行时 fetch JSON，数据更新无需改前端代码）
- * - 节点索引 / 路径索引 / 搜索索引（一次预处理）
+ * - 数据集由版本 store 经加载服务校验后注入（applyDataset），本 store 不做网络请求
+ * - 节点索引 / 路径索引 / 搜索索引（每次注入一次性预处理）
  * - 展开状态集合（懒渲染：仅展开节点渲染下级）
  * - 搜索定位与高亮
+ * - datasetRevision：每次注入递增，供搜索等局部状态感知"换数据"并自行重置
  */
 export const useRegionStore = defineStore('region', () => {
   // 数据集与索引为静态只读数据，使用 shallowRef 避免对 4.2 万节点做深度响应式代理
   const dataset = shallowRef<RegionDataset | null>(null);
-  const loading = ref(false);
-  const loadError = ref('');
+  /** 每次注入数据集递增：搜索框等局部状态据此清空关键词/结果 */
+  const datasetRevision = ref(0);
 
   /** code -> 节点 */
   const nodeMap = new Map<string, RegionNode>();
@@ -77,36 +77,67 @@ export const useRegionStore = defineStore('region', () => {
     searchIndex.value = buildSearchIndex(provinces.value);
   }
 
-  /** 默认展开深度：省级 + 地级（县级可见，乡级按需展开，避免一次性渲染数万节点） */
+  /** 窄屏（移动端）判定：仅用于默认展开深度，不涉及数据语义 */
+  function isCompactViewport(): boolean {
+    return (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 768px)').matches
+    );
+  }
+
+  /**
+   * 默认展开深度：
+   * - 桌面端：省级 + 地级（县级可见，乡级按需展开，避免一次性渲染数万节点）
+   * - 移动端（≤768px）：仅展开到省级（直接显示地级列表），县级及以下按需点开，
+   *   避免 34 省 × 数百市县全量挂载 DOM 造成超长页面与滚动卡顿。
+   */
   function applyDefaultExpansion() {
     expanded.clear();
+    const compact = isCompactViewport();
+    const maxExpandLevel = compact ? 1 : 2;
     const walk = (n: RegionNode) => {
-      if (n.level === 1 || n.level === 2) {
-        if (n.children.length) expanded.add(n.code);
+      if (n.level <= maxExpandLevel && n.children.length) {
+        expanded.add(n.code);
       }
-      if (n.level < 3) n.children.forEach(walk);
+      if (n.level < maxExpandLevel) n.children.forEach(walk);
     };
     provinces.value.forEach(walk);
   }
 
-  async function loadDataset() {
-    if (dataset.value) return;
-    loading.value = true;
-    loadError.value = '';
-    try {
-      const { data } = await axios.get<RegionDataset>(
-        `${import.meta.env.BASE_URL}data/region-data.json`,
-        { timeout: 30000 }
-      );
-      dataset.value = data;
-      buildIndex();
-      applyDefaultExpansion();
-    } catch (err) {
-      loadError.value =
-        err instanceof Error ? err.message : '数据加载失败，请检查网络后重试';
-    } finally {
-      loading.value = false;
+  /**
+   * 注入已通过校验的数据集（版本 store 唯一入口）：
+   * 重建全部索引 + 恢复默认展开 + 清空定位/高亮/详情 + revision 递增。
+   * 切换版本失败时版本 store 不调用本函数，旧数据与交互状态完整保留。
+   */
+  function applyDataset(next: RegionDataset) {
+    dataset.value = next;
+    buildIndex();
+    applyDefaultExpansion();
+    if (highlightTimer) {
+      clearTimeout(highlightTimer);
+      highlightTimer = null;
     }
+    highlightCode.value = '';
+    locatedProvince.value = '';
+    detailVisible.value = false;
+    detailNode.value = null;
+    datasetRevision.value++;
+  }
+
+  /** 清空数据集（重试前回到空态） */
+  function resetDataset() {
+    dataset.value = null;
+    searchIndex.value = [];
+    nodeMap.clear();
+    pathMap.clear();
+    provinceCodeMap.clear();
+    expanded.clear();
+    highlightCode.value = '';
+    locatedProvince.value = '';
+    detailVisible.value = false;
+    detailNode.value = null;
+    datasetRevision.value++;
   }
 
   function isExpanded(code: string): boolean {
@@ -184,6 +215,18 @@ export const useRegionStore = defineStore('region', () => {
     }, 2000);
   }
 
+  /** 省份快速锚点：高亮并滚动到对应省级卡片 */
+  function locateProvince(code: string) {
+    const card = document.getElementById(`card-${code}`);
+    if (!card) return;
+    locatedProvince.value = code;
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (highlightTimer) clearTimeout(highlightTimer);
+    highlightTimer = setTimeout(() => {
+      locatedProvince.value = '';
+    }, 2000);
+  }
+
   function openDetail(node: RegionNode) {
     detailNode.value = node;
     detailVisible.value = true;
@@ -191,8 +234,7 @@ export const useRegionStore = defineStore('region', () => {
 
   return {
     dataset,
-    loading,
-    loadError,
+    datasetRevision,
     provinces,
     meta,
     stats,
@@ -202,13 +244,15 @@ export const useRegionStore = defineStore('region', () => {
     locatedProvince,
     detailVisible,
     detailNode,
-    loadDataset,
+    applyDataset,
+    resetDataset,
     isExpanded,
     toggle,
     expand,
     expandAll,
     collapseAll,
     locate,
+    locateProvince,
     openDetail,
     provinceCodeOf,
     pathOf,

@@ -5,6 +5,7 @@ import { useRegionStore } from '@/stores/region';
 import { useGridLayout } from '@/composables/useGridLayout';
 import { COLUMN_MODES } from '@/utils/layout';
 import RegionSearch from '@/components/region/RegionSearch.vue';
+import VersionSwitcher from '@/components/layout/VersionSwitcher.vue';
 
 const store = useRegionStore();
 const { meta } = storeToRefs(store);
@@ -34,16 +35,20 @@ const { mode, columns, isAuto, setMode } = useGridLayout();
         <h1 class="site-title">中国行政区划查询</h1>
         <p class="site-subtitle">China Administrative Divisions</p>
       </div>
+      <nav class="header-nav" aria-label="主导航">
+        <router-link to="/" class="nav-link">总览</router-link>
+        <router-link to="/map" class="nav-link">地图</router-link>
+        <router-link to="/versions" class="nav-link">版本</router-link>
+        <router-link to="/compare" class="nav-link">比较</router-link>
+        <router-link to="/quality" class="nav-link">质量</router-link>
+      </nav>
     </div>
 
     <RegionSearch class="header-search" />
 
     <div class="header-right">
       <div class="meta-block">
-        <span class="version-chip">
-          <span class="dot" />
-          {{ meta?.version ?? '—' }}
-        </span>
+        <VersionSwitcher />
         <span class="asof">数据截至 {{ meta?.dataAsOf ?? '—' }}</span>
       </div>
 
@@ -127,6 +132,35 @@ const { mode, columns, isAuto, setMode } = useGridLayout();
   letter-spacing: 0.3px;
 }
 
+.header-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 12px;
+  padding: 3px;
+  background: var(--page-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.nav-link {
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  color: var(--text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 0.15s;
+  &:hover {
+    color: var(--text-body);
+  }
+  &.router-link-active {
+    background: var(--card-bg);
+    color: var(--brand);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+}
+
 .header-search {
   flex: 1;
   max-width: 560px;
@@ -145,23 +179,6 @@ const { mode, columns, isAuto, setMode } = useGridLayout();
   flex-direction: column;
   align-items: flex-end;
   gap: 3px;
-}
-
-.version-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-body);
-  font-variant-numeric: tabular-nums;
-
-  .dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #22c55e;
-  }
 }
 
 .asof {
@@ -240,6 +257,12 @@ const { mode, columns, isAuto, setMode } = useGridLayout();
   .asof {
     display: none;
   }
+  .header-nav {
+    margin-left: 4px;
+  }
+  .nav-link {
+    padding: 5px 7px;
+  }
 }
 
 @media (max-width: 760px) {
@@ -248,6 +271,14 @@ const { mode, columns, isAuto, setMode } = useGridLayout();
     flex-wrap: wrap;
     gap: 10px;
     padding: 10px 14px;
+  }
+  .header-left {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .header-nav {
+    margin-left: 0;
+    flex-basis: 100%;
   }
   .header-search {
     order: 3;

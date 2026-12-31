@@ -5,7 +5,13 @@ import { useRegionStore } from '@/stores/region';
 import { useRegionTree } from '@/composables/useRegionTree';
 import { formatNumber } from '@/utils/region';
 
-defineProps<{ columns: number }>();
+withDefaults(
+  defineProps<{
+    columns: number;
+    showTreeActions?: boolean;
+  }>(),
+  { showTreeActions: true }
+);
 
 const store = useRegionStore();
 const { stats } = storeToRefs(store);
@@ -32,7 +38,7 @@ const items = [
       </div>
     </div>
 
-    <div class="toolbar">
+    <div v-if="showTreeActions" class="toolbar">
       <span v-if="columns" class="col-info">{{ columns }} 列布局</span>
       <el-button size="small" :icon="Expand" @click="expandAll">全部展开</el-button>
       <el-button size="small" :icon="Fold" @click="collapseAll">全部折叠</el-button>
