@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-29T08:41:51.067Z",
+  "defaultVersionId": "2025",
+  "versions": [
+    {
+      "id": "ver_xzqh20251231",
+      "version": "Xzqh20251231",
+      "source": "中华人民共和国民政部 · 国家地名信息库",
+      "sourceUrl": "https://dmfw.mca.gov.cn/XzqhVersionPublish.html",
+      "publishedAt": "2026-01",
+      "dataAsOf": "2025-12-31",
+      "importedAt": "2026-12-29T08:41:51.067Z",
+      "checksum": "de6e1f0ab087a9555b02c0e491f0fe974b5b9ea1ac8e052543fd699d22634c96",
+      "totalNodes": 41911,
+      "status": "published",
+      "description": "中华人民共和国民政部 · 国家地名信息库 Xzqh20251231 年度快照（数据截至 2025-12-31，官方发布于 2026-01）",
+      "versionId": "2025",
+      "manifestPath": "data/versions/2025/manifest.json",
+      "manifestChecksum": "5b61d118c7af61de53a769399849629cf34957cfb3d90956e6beb73e9b35d23b"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "versionId": "2025",
+  "archivedAt": "2026-12-29T08:41:51.067Z",
+  "note": "官方原始接口响应归档（不对外公开）。来源与抓取时间见 source；校验和见 files。",
+  "source": {
+    "source": "中华人民共和国民政部 · 国家地名信息库",
+    "sourceUrl": "https://dmfw.mca.gov.cn/XzqhVersionPublish.html",
+    "standard": "《行政区划代码管理办法》全国省、地、县、乡四级行政区划建制代码",
+    "version": "Xzqh20251231",
+    "dataAsOf": "2025-12-31",
+    "publishedAt": "2026-01",
+    "fetchedAt": "2026-12-29T05:25:03.238Z",
+    "codeRule": "省/地/县为6位代码，乡级为9位代码；parentCode=100000 表示全国根节点",
+    "notes": [
+      "直辖市下辖区县直接挂于省级节点（官方数据结构如此，无“市辖区”虚级）",
+      "东莞、中山、儋州、嘉峪关等不设区的地级市，乡级节点直接挂于地级节点",
+      "台湾省数据暂缺（官方发布标注），港澳台下级区划数据以官方发布为准"
+    ]
+  },
+  "files": [
+    {
+      "path": "data-archive/2025/xzqh_level3_raw.json",
+      "originalPath": "scripts/xzqh_level3_raw.json",
+      "sha256": "773cd630b0862102d0310c8aa61864b7c4d35fc3b8982698726977c7914e41c2",
+      "bytes": 250856
+    },
+    {
+      "path": "data-archive/2025/townships-cache.json",
+      "originalPath": "scripts/townships-cache.json",
+      "sha256": "96603b908557c26e0369255403c9b4095662b65da6750f1bf7666dec8eae91b2",
+      "bytes": 1647194
+    }
+  ]
+}

@@ -22,3 +22,10 @@ Thumbs.db
 # 官方原始数据（scripts/xzqh_level3_raw.json、scripts/townships-cache.json）
 # 自第二阶段任务2起纳入版本库：适配器测试依赖原始文件，且需保留官方原始数据及来源。
 # 可由 npm run fetch-data 重新抓取。
+
+# 边界采集中间产物（高精原图，仅本地规范化用；静态资产为 public/data/geo/provinces.json 与 versions/）
+public/data/geo/.capture*.json
+public/data/geo/.raw-boundaries.jsonl
+public/data/geo/.staging-*
+data-archive/geo-raw/
+data-archive/.geo-staging-*

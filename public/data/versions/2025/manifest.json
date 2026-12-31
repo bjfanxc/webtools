@@ -1,0 +1,52 @@
+{
+  "id": "ver_xzqh20251231",
+  "versionId": "2025",
+  "version": "Xzqh20251231",
+  "source": "中华人民共和国民政部 · 国家地名信息库",
+  "sourceUrl": "https://dmfw.mca.gov.cn/XzqhVersionPublish.html",
+  "publishedAt": "2026-01",
+  "dataAsOf": "2025-12-31",
+  "importedAt": "2026-12-29T08:41:51.067Z",
+  "checksum": "de6e1f0ab087a9555b02c0e491f0fe974b5b9ea1ac8e052543fd699d22634c96",
+  "recordCount": 41911,
+  "totalNodes": 41911,
+  "levelStats": {
+    "province": 34,
+    "city": 333,
+    "county": 2845,
+    "town": 38699
+  },
+  "adapterVersion": "2.0.0",
+  "schemaVersion": 1,
+  "validationStatus": "passed",
+  "files": [
+    {
+      "file": "region-records.json",
+      "role": "records",
+      "sha256": "de6e1f0ab087a9555b02c0e491f0fe974b5b9ea1ac8e052543fd699d22634c96",
+      "bytes": 21568644
+    },
+    {
+      "file": "region-tree.json",
+      "role": "tree",
+      "sha256": "358b251dcdacf67c50031830c8cb40217120bd6b50abe18b4d9a003fba7b9fa5",
+      "bytes": 4856737
+    }
+  ],
+  "archiveFiles": [
+    {
+      "path": "data-archive/2025/xzqh_level3_raw.json",
+      "originalPath": "scripts/xzqh_level3_raw.json",
+      "sha256": "773cd630b0862102d0310c8aa61864b7c4d35fc3b8982698726977c7914e41c2",
+      "bytes": 250856
+    },
+    {
+      "path": "data-archive/2025/townships-cache.json",
+      "originalPath": "scripts/townships-cache.json",
+      "sha256": "96603b908557c26e0369255403c9b4095662b65da6750f1bf7666dec8eae91b2",
+      "bytes": 1647194
+    }
+  ],
+  "status": "published",
+  "description": "中华人民共和国民政部 · 国家地名信息库 Xzqh20251231 年度快照（数据截至 2025-12-31，官方发布于 2026-01）"
+}
