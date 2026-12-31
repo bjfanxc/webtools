@@ -1,13 +1,13 @@
 {
   "base": "http://127.0.0.1:5173",
-  "generatedAt": "2026-12-29T08:05:01.816Z",
+  "generatedAt": "2026-12-31T02:09:11.386Z",
   "resolutions": [
     {
       "name": "1920x1080",
       "width": 1920,
       "height": 1080,
       "columns": 6,
-      "pageHeight": 23868,
+      "pageHeight": 23927,
       "fullShot": ""
     },
     {
@@ -15,7 +15,7 @@
       "width": 1440,
       "height": 900,
       "columns": 5,
-      "pageHeight": 27425,
+      "pageHeight": 27513,
       "fullShot": ""
     },
     {
@@ -23,7 +23,7 @@
       "width": 1366,
       "height": 768,
       "columns": 4,
-      "pageHeight": 31863,
+      "pageHeight": 31951,
       "fullShot": ""
     },
     {
@@ -31,15 +31,15 @@
       "width": 768,
       "height": 1024,
       "columns": 2,
-      "pageHeight": 49528,
-      "fullShot": ""
+      "pageHeight": 8906,
+      "fullShot": "768x1024-full.png"
     },
     {
       "name": "390x844",
       "width": 390,
       "height": 844,
       "columns": 1,
-      "pageHeight": 82274,
+      "pageHeight": 15169,
       "fullShot": ""
     }
   ],
@@ -103,6 +103,216 @@
       "name": "手动设置 3 列",
       "pass": true,
       "detail": ""
+    },
+    {
+      "name": "版本切换器列出已发布版本",
+      "pass": true,
+      "detail": "2025 年版"
+    },
+    {
+      "name": "当前版本勾选标记",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "快照 SHA-256 校验标识",
+      "pass": true,
+      "detail": "快照 SHA-256 校验通过 · 10:09:28版本管理 →历史版本比较 →"
+    },
+    {
+      "name": "切换器历史比较入口",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "版本查询参数同步",
+      "pass": true,
+      "detail": "http://127.0.0.1:5173/?version=2025"
+    },
+    {
+      "name": "管理页列出 2025 版本",
+      "pass": true,
+      "detail": "2025 当前"
+    },
+    {
+      "name": "管理页当前版本高亮",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "快速自检全部通过",
+      "pass": true,
+      "detail": "全部通过 · 6 项 · 下载 4.6 MB · 耗时 106 ms"
+    },
+    {
+      "name": "身份概览绑定数 41911",
+      "pass": true,
+      "detail": "41,911"
+    },
+    {
+      "name": "管理页版本比较入口（单版本禁用）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "详情比较按钮（单版本禁用）",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "比较页单版本空态说明",
+      "pass": true,
+      "detail": "需要至少两个可加载版本（published / archived）才能进行历史比"
+    },
+    {
+      "name": "比较页选择器禁用",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "空间边界资产可访问",
+      "pass": true,
+      "detail": "34 省"
+    },
+    {
+      "name": "边界来源合规标注",
+      "pass": true,
+      "detail": "AMap (Gaode)"
+    },
+    {
+      "name": "边界坐标系 GCJ-02",
+      "pass": true,
+      "detail": "GCJ-02"
+    },
+    {
+      "name": "边界几何 MultiPolygon",
+      "pass": true,
+      "detail": "MultiPolygon"
+    },
+    {
+      "name": "34 省边界完整覆盖",
+      "pass": true,
+      "detail": "34/34 complete=true"
+    },
+    {
+      "name": "当前版本地图渲染 34 省",
+      "pass": true,
+      "detail": "34 省 + 插图"
+    },
+    {
+      "name": "填色口径切换可用",
+      "pass": true,
+      "detail": "3 口径"
+    },
+    {
+      "name": "地图页隐藏无效树操作栏",
+      "pass": true,
+      "detail": "已隐藏"
+    },
+    {
+      "name": "地图点击省份联动下级清单",
+      "pass": true,
+      "detail": "广东省 21 地级"
+    },
+    {
+      "name": "地图标注统计口径不混用",
+      "pass": true,
+      "detail": "口径说明"
+    },
+    {
+      "name": "地图版本 SHA-256 校验标识",
+      "pass": true,
+      "detail": "已校验"
+    },
+    {
+      "name": "下钻地级多边形着色",
+      "pass": true,
+      "detail": "21 地级"
+    },
+    {
+      "name": "清单点击联动下钻县级多边形",
+      "pass": true,
+      "detail": "广州市 11 县级"
+    },
+    {
+      "name": "面包屑返回全国视图",
+      "pass": true,
+      "detail": "34 省 + 插图"
+    },
+    {
+      "name": "跨省下钻不残留旧省缓存",
+      "pass": true,
+      "detail": "全国/江苏省点击多边形继续下钻 13 地级"
+    },
+    {
+      "name": "填色口径切换生效",
+      "pass": true,
+      "detail": "县级单位"
+    },
+    {
+      "name": "地图显示 34 省名称标签",
+      "pass": true,
+      "detail": "34 个标签"
+    },
+    {
+      "name": "密集省份引线避让",
+      "pass": true,
+      "detail": "5 条引线"
+    },
+    {
+      "name": "省名开关可关闭标签",
+      "pass": true,
+      "detail": "已隐藏"
+    },
+    {
+      "name": "省名开关可恢复标签",
+      "pass": true,
+      "detail": "已恢复"
+    },
+    {
+      "name": "非首页搜索跳转总览并高亮",
+      "pass": true,
+      "detail": "海淀区 110108"
+    },
+    {
+      "name": "地图缩放控制生效",
+      "pass": true,
+      "detail": "130%"
+    },
+    {
+      "name": "地图复位视角生效",
+      "pass": true,
+      "detail": "已复位"
+    },
+    {
+      "name": "地图跳转总览后高亮目标省",
+      "pass": true,
+      "detail": "广东省 440000"
+    },
+    {
+      "name": "详情抽屉展示直接下级与导出按钮",
+      "pass": true,
+      "detail": "CSV/JSON"
+    },
+    {
+      "name": "详情抽屉下级点击跳转生效",
+      "pass": true,
+      "detail": "万寿路街道"
+    },
+    {
+      "name": "质量报告页渲染官方与展示树对照",
+      "pass": true,
+      "detail": "数据说明与质量报告"
+    },
+    {
+      "name": "质量报告页实时列出 8 个无乡级县级单位",
+      "pass": true,
+      "detail": "8 个"
+    },
+    {
+      "name": "质量报告页读取地图问题清单",
+      "pass": true,
+      "detail": "5 条"
     },
     {
       "name": "无控制台/运行时错误",
