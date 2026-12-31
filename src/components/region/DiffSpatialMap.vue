@@ -7,7 +7,6 @@ import { CHANGE_TYPES, CHANGE_TYPE_LABELS, type ChangeType } from '@/types/regio
 import { shortProvinceName, PROVINCE_LABEL_OFFSETS } from '@/utils/region-map-labels';
 import {
   MAP_MISSING_FILL,
-  MAP_ZERO_FILL,
   buildLegendStops,
   mapFillColor,
   mapLabelColor,

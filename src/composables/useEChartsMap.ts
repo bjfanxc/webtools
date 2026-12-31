@@ -36,7 +36,6 @@ export interface UseEChartsMapResult {
   height: Ref<number>;
   applyOption: (option: EChartsCoreOption, view: MapSeriesView) => void;
   readView: () => MapSeriesView;
-  resize: () => void;
 }
 
 export function useEChartsMap(handlers: UseEChartsMapHandlers = {}): UseEChartsMapResult {
@@ -111,9 +110,5 @@ export function useEChartsMap(handlers: UseEChartsMapHandlers = {}): UseEChartsM
     }
   }
 
-  function resize(): void {
-    chartRef.value?.resize();
-  }
-
-  return { containerRef, width, height, applyOption, readView, resize };
+  return { containerRef, width, height, applyOption, readView };
 }

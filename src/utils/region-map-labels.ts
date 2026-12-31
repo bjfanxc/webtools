@@ -45,7 +45,7 @@ export const PROVINCE_SHORT_NAMES: Readonly<Record<string, string>> = {
 
 /**
  * 密集区域省名标签像素偏移（仅视觉避让，不改变标签所对应的真实行政中心）
- * 由原 SVG 避让表（viewBox 1000×736 单位）按实际渲染比例折算；其余省份原位标注。
+ * 针对京津冀、长三角、港澳邻近导致标签互相遮挡的区域做小幅偏移；其余省份按行政中心原位标注。
  */
 export const PROVINCE_LABEL_OFFSETS: Readonly<Record<string, readonly [number, number]>> = {
   北京市: [-16, -14],
