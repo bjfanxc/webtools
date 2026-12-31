@@ -6,7 +6,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildRegionMapStats } from '../../src/utils/region-map-stats.ts';
+import { buildDivisionMapStats, buildRegionMapStats } from '../../src/utils/region-map-stats.ts';
 import type { RegionNode } from '../../src/types/region.ts';
 import { createAsyncSuite, ROOT } from '../versions/_helpers.ts';
 
@@ -91,5 +91,26 @@ await suite.deepEqual('夹具：资料暂缺清单', fakeStats.missingProvinces,
 await suite.equal('夹具：maxSubTotal 只取有资料省份', fakeStats.maxSubTotal, 2);
 await suite.equal('夹具：空输入返回空统计', buildRegionMapStats([]).provinces.length, 0);
 await suite.equal('夹具：空输入 maxSubTotal 下限为 1', buildRegionMapStats([]).maxSubTotal, 1);
+
+// ---- 下钻分级统计（与真实展示树一致）----
+const gdNode = dataset.provinces.find((p) => p.code === '440000')!;
+const gzNode = gdNode.children.find((c) => c.code === '440100')!;
+const gdLv2 = buildDivisionMapStats(dataset.provinces, 2, '440000');
+await suite.equal('地级视图统计项等于省下辖地级/直辖县级数', gdLv2.items.length, gdNode.children.length);
+await suite.equal('地级视图按代码可检索广州市', gdLv2.byCode.get('440100')?.name, '广州市');
+await suite.check(
+  '地级统计 subTotal = childCount + grandChildCount',
+  gdLv2.items.every((i) => i.subTotal === i.childCount + i.grandChildCount),
+  '守恒'
+);
+const gzLv3 = buildDivisionMapStats(dataset.provinces, 3, '440000', '440100');
+await suite.equal('县级视图统计项等于广州市下辖区县数', gzLv3.items.length, gzNode.children.length);
+await suite.check('县级视图含荔湾区且代码正确', gzLv3.byCode.get('440103')?.name === '荔湾区', '荔湾区');
+await suite.equal('县级视图图例指标为乡级数（grandChildCount 不累计孙级以下）', gzLv3.items.every((i) => i.grandChildCount === 0), true);
+
+const bjNode = dataset.provinces.find((p) => p.code === '110000')!;
+const bjDistricts = buildDivisionMapStats(dataset.provinces, 3, '110000', '');
+await suite.equal('直辖市县级视图（不传地级代码）回退到省级下辖县级节点', bjDistricts.items.length, bjNode.children.length);
+await suite.check('北京县级视图含东城区', bjDistricts.byName.has('东城区'), '东城区');
 
 suite.finish();

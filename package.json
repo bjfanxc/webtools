@@ -22,14 +22,14 @@
     "test-diff": "node --experimental-strip-types tests/diff/region-diff.test.ts && node --experimental-strip-types tests/diff/version-diff.test.ts && node --experimental-strip-types tests/diff/diff-spatial.test.ts && node --experimental-strip-types tests/diff/governance.test.ts",
     "register-change": "node --experimental-strip-types scripts/register-change.ts",
     "review-identity": "node --experimental-strip-types scripts/review-identity.ts",
-    "fetch-map-boundaries": "node scripts/fetch-map-boundaries.mjs",
-    "build-map-version": "node --experimental-strip-types scripts/build-map-version.mjs",
-    "test-maps": "node --experimental-strip-types tests/maps/region-map-stats.test.ts && node --experimental-strip-types tests/maps/region-map-labels.test.ts && node --experimental-strip-types tests/maps/geojson-validation.test.ts && node --experimental-strip-types tests/maps/map-boundary-relation.test.ts && node --experimental-strip-types tests/maps/map-version.test.ts && node --experimental-strip-types tests/maps/map-boundary-loader.test.ts && node --experimental-strip-types tests/maps/map-projection.test.ts",
+    "test-maps": "node --experimental-strip-types tests/maps/region-map-stats.test.ts && node --experimental-strip-types tests/maps/region-map-labels.test.ts && node --experimental-strip-types tests/maps/geo-map-loader.test.ts && node --experimental-strip-types tests/maps/echarts-map-options.test.ts",
     "test-utils": "node --experimental-strip-types tests/utils/export.test.ts",
-    "test": "npm run test-adapters && npm run test-snapshots && npm run test-versions && npm run test-diff && npm run test-maps && npm run test-utils"
+    "test": "npm run test-adapters && npm run test-snapshots && npm run test-versions && npm run test-diff && npm run test-maps && npm run test-utils",
+    "build-map-data": "node scripts/build-map-data.mjs"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",
+    "echarts": "^6.1.0",
     "element-plus": "^2.10.0",
     "pinia": "^3.0.1",
     "pinyin-pro": "^3.29.5",

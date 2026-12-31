@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "dataAsOf": "2025",
+  "coordinateSystem": "GCJ-02",
+  "provider": "高德开放平台 Web服务 行政区域查询 district",
+  "sourceUrl": "https://lbs.amap.com/api/webservice/guide/api/district",
+  "capturedAt": "2026-12-30T06:05:11.932Z",
+  "simplification": {
+    "algorithm": "Douglas-Peucker",
+    "maxToleranceDeg": 0.005,
+    "precisionDigits": 4,
+    "originalPoints": 7157278,
+    "retainedPoints": 766218
+  },
+  "licenseNote": "来源为高德开放平台 Web服务（合规白名单），坐标系 GCJ-02；仅供本平台数据可视化，正式出版需另取自然资源部标准地图并标注审图号。",
+  "counts": {
+    "provinces": 34,
+    "cities": 333,
+    "counties": 2843
+  },
+  "files": {
+    "provinces": "provinces.json",
+    "cities": "cities/<省级代码>.json",
+    "counties": "counties/<省级代码>.json"
+  },
+  "note": "properties.name 为行政区全称（地图区域主键），regionCode 为民政部代码（台湾省缺省），parentCode 为县级所属上级代码，cp 为行政中心 [lng, lat]。"
+}

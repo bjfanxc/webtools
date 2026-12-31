@@ -1,40 +1,19 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { computed, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRegionStore } from '@/stores/region';
 import { useVersionStore } from '@/stores/version';
 import { buildRegionMapStats } from '@/utils/region-map-stats';
-import {
-  loadDefaultMapManifest,
-  loadMapProblemList,
-  loadMapValidationReport,
-  type MapProblemItem,
-} from '@/services/map-boundary-loader';
 import { exportJson, sanitizeFilename } from '@/utils/export';
-import type { MapVersionManifest } from '@/types/map-boundary';
 import type { RegionNode } from '@/types/region';
 import { ElMessage } from 'element-plus/es/components/message/index';
-
-const PROBLEM_KIND_LABELS: Record<string, string> = {
-  pending: '待人工核验',
-  missing_boundary: '边界暂缺',
-  unmatched_record: '无边界候选',
-  unmatched_boundary: '无区划记录',
-  conflict: '关联冲突',
-};
 
 const store = useRegionStore();
 const version = useVersionStore();
 const { provinces, meta, stats } = storeToRefs(store);
 const { initializing, initError } = storeToRefs(version);
 
-const mapManifest = shallowRef<MapVersionManifest | null>(null);
-const mapProblems = shallowRef<MapProblemItem[]>([]);
-const mapReport = shallowRef<Awaited<ReturnType<typeof loadMapValidationReport>> | null>(null);
-const mapError = ref('');
-const mapLoading = ref(true);
-
-const mapTreeStats = computed(() => buildRegionMapStats(provinces.value));
+const treeStats = computed(() => buildRegionMapStats(provinces.value));
 
 /** 实时计算当前版本行政区划质量指标（不硬编码静态数字） */
 const quality = computed(() => {
@@ -95,10 +74,6 @@ const quality = computed(() => {
   };
 });
 
-const ringWarnings = computed(() =>
-  (mapReport.value?.issues ?? []).filter((i) => i.code === 'ZERO_AREA_RING_DROPPED')
-);
-
 function openNodeDetail(node: RegionNode): void {
   store.openDetail(node);
 }
@@ -108,20 +83,20 @@ function exportQualityReport(): void {
   exportJson(
     base,
     {
-      title: '行政区划与地图边界只读质量报告',
+      title: '行政区划只读质量报告',
       source: meta.value?.source,
       version: meta.value?.version,
       dataAsOf: meta.value?.dataAsOf,
       codeStandard: 'mca',
-      note: '指标由当前加载的官方快照与独立地图版本资产实时汇总，不含任何编造数据',
+      note: '指标由当前加载的官方快照实时汇总，不含任何编造数据',
     },
     {
       officialStats: stats.value,
       displayTreeSums: {
-        province: mapTreeStats.value.provinces.length,
-        city: mapTreeStats.value.provinces.reduce((s, p) => s + p.cityCount, 0),
-        county: mapTreeStats.value.provinces.reduce((s, p) => s + p.countyCount, 0),
-        town: mapTreeStats.value.provinces.reduce((s, p) => s + p.townCount, 0),
+        province: treeStats.value.provinces.length,
+        city: treeStats.value.provinces.reduce((s, p) => s + p.cityCount, 0),
+        county: treeStats.value.provinces.reduce((s, p) => s + p.countyCount, 0),
+        town: treeStats.value.provinces.reduce((s, p) => s + p.townCount, 0),
       },
       checks: {
         totalNodes: quality.value.totalNodes,
@@ -145,43 +120,13 @@ function exportQualityReport(): void {
           directCityTowns: quality.value.directCityTowns,
         },
       },
-      mapVersion: mapManifest.value
-        ? {
-            versionId: mapManifest.value.versionId,
-            coordinateSystem: mapManifest.value.coordinateSystem,
-            boundaryCount: mapManifest.value.boundaryCount,
-            errorCount: mapManifest.value.errorCount,
-            warningCount: mapManifest.value.warningCount,
-            problemList: mapProblems.value,
-          }
-        : null,
     }
   );
   ElMessage.success('已导出质量报告（JSON）');
 }
 
-async function loadMapQuality(): Promise<void> {
-  mapLoading.value = true;
-  mapError.value = '';
-  try {
-    const manifest = await loadDefaultMapManifest();
-    mapManifest.value = manifest;
-    const [problems, report] = await Promise.all([
-      loadMapProblemList(manifest),
-      loadMapValidationReport(manifest),
-    ]);
-    mapProblems.value = problems;
-    mapReport.value = report;
-  } catch (err) {
-    mapError.value = err instanceof Error ? err.message : String(err);
-  } finally {
-    mapLoading.value = false;
-  }
-}
-
 onMounted(() => {
   version.init(null);
-  void loadMapQuality();
 });
 </script>
 
@@ -191,7 +136,7 @@ onMounted(() => {
       <div>
         <h2 class="q-title">数据说明与质量报告</h2>
         <p class="q-sub">
-          基于当前加载版本实时汇总 · 只读透明展示数据口径、特殊建制与地图边界缺口，绝不臆造或隐瞒缺失项。
+          基于当前加载版本实时汇总 · 只读透明展示数据口径、特殊建制与缺失项，绝不臆造或隐瞒缺失项。
         </p>
       </div>
       <el-button v-if="provinces.length" size="small" plain @click="exportQualityReport">
@@ -255,25 +200,25 @@ onMounted(() => {
               <tr>
                 <td>省级</td>
                 <td class="mono">{{ stats.province.toLocaleString() }}</td>
-                <td class="mono">{{ mapTreeStats.provinces.length.toLocaleString() }}</td>
+                <td class="mono">{{ treeStats.provinces.length.toLocaleString() }}</td>
                 <td>一致（含资料暂缺的台湾省）</td>
               </tr>
               <tr>
                 <td>地级</td>
                 <td class="mono">{{ stats.city.toLocaleString() }}</td>
-                <td class="mono">{{ mapTreeStats.provinces.reduce((s, p) => s + p.cityCount, 0).toLocaleString() }}</td>
+                <td class="mono">{{ treeStats.provinces.reduce((s, p) => s + p.cityCount, 0).toLocaleString() }}</td>
                 <td>展示树将直辖市区县（{{ quality.directMunicipalCounties }}）与省直辖县级（{{ quality.provinceDirectCounties }}）直接挂在省级卡片下</td>
               </tr>
               <tr>
                 <td>县级</td>
                 <td class="mono">{{ stats.county.toLocaleString() }}</td>
-                <td class="mono">{{ mapTreeStats.provinces.reduce((s, p) => s + p.countyCount, 0).toLocaleString() }}</td>
+                <td class="mono">{{ treeStats.provinces.reduce((s, p) => s + p.countyCount, 0).toLocaleString() }}</td>
                 <td>展示树含不设区地级市直挂的乡级节点（{{ quality.directCityTowns }}）等投影</td>
               </tr>
               <tr>
                 <td>乡级</td>
                 <td class="mono">{{ stats.town.toLocaleString() }}</td>
-                <td class="mono">{{ mapTreeStats.provinces.reduce((s, p) => s + p.townCount, 0).toLocaleString() }}</td>
+                <td class="mono">{{ treeStats.provinces.reduce((s, p) => s + p.townCount, 0).toLocaleString() }}</td>
                 <td>总节点合计 <span class="mono">{{ quality.totalNodes.toLocaleString() }}</span> 个</td>
               </tr>
             </tbody>
@@ -330,66 +275,6 @@ onMounted(() => {
         </div>
       </section>
 
-      <section class="q-card">
-        <div class="card-head">
-          <h3>地图边界版本与问题清单</h3>
-          <el-tag v-if="mapManifest" size="small" :type="mapManifest.errorCount === 0 ? 'warning' : 'danger'" effect="plain">
-            error {{ mapManifest.errorCount }} / warning {{ mapManifest.warningCount }}
-          </el-tag>
-        </div>
-        <div v-if="mapLoading" class="empty-note">加载地图版本校验报告…</div>
-        <el-alert v-else-if="mapError" type="warning" show-icon :closable="false" :title="`无法读取地图质量报告：${mapError}`" />
-        <template v-else-if="mapManifest">
-          <div class="info-grid">
-            <div class="info-item">
-              <span class="info-label">地图版本</span>
-              <span class="info-val mono">{{ mapManifest.versionId }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">坐标系 / 边界数</span>
-              <span class="info-val">{{ mapManifest.coordinateSystem }} · {{ mapManifest.boundaryCount.toLocaleString() }} 个</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">兼容区划版本</span>
-              <span class="info-val mono">{{ mapManifest.compatibleRegionVersions.join(', ') }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">合规与用途说明</span>
-              <span class="info-val">{{ mapManifest.licenseNote }}</span>
-            </div>
-          </div>
-
-          <div v-if="mapProblems.length" class="problem-wrap">
-            <div class="box-title">边界与关联问题清单（{{ mapProblems.length }} 条）</div>
-            <table class="q-table">
-              <thead>
-                <tr>
-                  <th>类型</th>
-                  <th>代码</th>
-                  <th>名称</th>
-                  <th>说明</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(p, idx) in mapProblems" :key="`${p.kind}-${p.code}-${idx}`">
-                  <td>
-                    <el-tag size="small" :type="p.kind === 'pending' ? 'warning' : 'info'" effect="plain">
-                      {{ PROBLEM_KIND_LABELS[p.kind] ?? p.kind }}
-                    </el-tag>
-                  </td>
-                  <td class="mono">{{ p.code || '—' }}</td>
-                  <td>{{ p.name || '—' }}</td>
-                  <td>{{ p.detail }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <p v-if="ringWarnings.length" class="empty-note">
-            另含 {{ ringWarnings.length }} 条 <code>ZERO_AREA_RING_DROPPED</code> 警告（规范化时已显式剔除服务商零面积退化环，未影响有效疆域）。
-          </p>
-        </template>
-      </section>
     </template>
   </div>
 </template>
@@ -522,8 +407,7 @@ onMounted(() => {
     color: var(--text-body);
   }
 }
-.missing-box,
-.problem-wrap {
+.missing-box {
   margin-top: 14px;
 }
 .box-title {

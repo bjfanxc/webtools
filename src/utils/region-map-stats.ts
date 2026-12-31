@@ -146,7 +146,9 @@ export function buildDivisionMapStats(
   } else {
     const province = provinces.find((p) => p.code === provinceCode);
     if (province) {
-      nodes = level === 2 ? province.children : (province.children.find((c) => c.code === cityCode)?.children ?? []);
+      // level=3 且未指定地级代码：直辖市/省直辖县级场景，直接统计省级下辖县级节点
+      if (level === 2) nodes = province.children;
+      else nodes = cityCode ? (province.children.find((c) => c.code === cityCode)?.children ?? []) : province.children;
     }
   }
   const items: DivisionStat[] = nodes.map((n) => {

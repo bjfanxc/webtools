@@ -1,35 +1,33 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { registerMap } from 'echarts/core';
 import type { SpatialDiffReport, ProvinceSpatialStat } from '@/types/region-spatial';
+import type { GeoMapCollection, GeoMapFeature, GeoMapMeta } from '@/types/geo-map';
 import { CHANGE_TYPES, CHANGE_TYPE_LABELS, type ChangeType } from '@/types/region-change';
-import { placeProvinceLabel, type LabelPlacement } from '@/utils/region-map-labels';
+import { shortProvinceName, PROVINCE_LABEL_OFFSETS } from '@/utils/region-map-labels';
 import {
-  VB_W,
-  VB_H,
-  INSET,
-  projectNational,
-  buildFeaturePath,
-  buildInsetPath,
-  lerpColor,
-} from '@/utils/map-projection';
-import { useMapViewport } from '@/composables/useMapViewport';
+  MAP_MISSING_FILL,
+  MAP_ZERO_FILL,
+  buildLegendStops,
+  mapFillColor,
+  mapLabelColor,
+} from '@/utils/map-colors';
 import {
-  loadDefaultMapManifest,
-  loadBoundaryFile,
-  loadLegacyProvinceAsset,
-  type BoundaryFeature,
-} from '@/services/map-boundary-loader';
+  buildChoroplethOption,
+  buildInsetPlacement,
+  buildTooltipHtml,
+  type ChoroplethDatum,
+} from '@/utils/echarts-map-options';
+import { useEChartsMap, type MapSeriesView } from '@/composables/useEChartsMap';
+import { loadMapMeta, loadProvinceGeo } from '@/services/geo-map-loader';
 
 /**
- * 差异空间分布 choropleth（第五阶段 · 只读 · 零运行时 key）
+ * 差异空间分布 choropleth（ECharts · 只读 · 零运行时 key）
  * ------------------------------------------------------------
- * 优先经 map-boundary-loader 读取独立版本化地图资产（注册表 → manifest SHA-256 →
- * provinces.json SHA-256 校验）；不可用时回退旧静态资产并显式标注。
- * 复用公共地图工具（投影 / 路径 / 南海插图 / 视口缩放平移）：
+ * 与当前版本地图共用 public/data/maps 省级边界与 option 构建器；
  * 支持按变更总数或按变更类型（新增/撤销/更名/代码变更…）分层填色、滚轮缩放与拖拽平移；
- * hover 显示省名+数量+类型明细，点击省份联动比较页筛选。
- * 严格区分 regionCode（民政部代码，台湾省为空）与 sourceCode（服务商边界标识）：
- * 统计优先按民政部代码匹配，无代码省份按名称匹配，不臆造代码。
+ * hover 显示省名 + 变更总数 + 类型明细，点击省份联动比较页筛选。
+ * 统计优先按民政部代码匹配，无代码省份（台湾省）按名称匹配，不臆造代码。
  */
 const props = defineProps<{
   spatial: SpatialDiffReport | null;
@@ -38,10 +36,17 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ (e: 'select', provinceName: string): void }>();
 
-const features = shallowRef<BoundaryFeature[]>([]);
-const provenance = ref<Record<string, unknown>>({});
-const mapVersionId = ref('');
-const legacyFallback = ref(false);
+const INSET_MAP = 'xzqh-south-sea';
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 8;
+const SELECTED_BORDER = '#1d4ed8';
+const CHINA_BOUNDS: number[][] = [
+  [72.5, 17],
+  [136, 55],
+];
+
+const geo = shallowRef<GeoMapCollection | null>(null);
+const meta = shallowRef<GeoMapMeta | null>(null);
 const loadError = ref('');
 const loading = ref(true);
 
@@ -53,49 +58,32 @@ const metricOptions = computed<Array<{ key: FillMetric; label: string }>>(() => 
   ...CHANGE_TYPES.map((t) => ({ key: t as FillMetric, label: CHANGE_TYPE_LABELS[t] })),
 ]);
 
-// 视图缩放与平移（复用公共视口 composable；仅变换 SVG，不改变地理数据）
-const {
-  MIN_ZOOM,
-  MAX_ZOOM,
-  containerRef: mapWrapRef,
-  zoom,
-  isDragging,
-  viewTransform,
-  isZoomed,
-  zoomAt,
-  resetView,
-  onWheel,
-  onPointerDown,
-  onPointerMove,
-  onPointerUp,
-  shouldSuppressClick,
-} = useMapViewport();
+const view = reactive<MapSeriesView>({ zoom: 1, center: undefined });
+const isZoomed = computed(() => view.zoom > 1.001);
 
-interface RenderProvince {
-  key: string;
-  adcode: string;
-  mcaCode: string;
-  fullname: string;
-  name: string;
-  d: string;
-  label: LabelPlacement | null;
-  feature: BoundaryFeature;
+const registered = new Map<string, GeoMapCollection>();
+function registerGeo(name: string, collection: GeoMapCollection): void {
+  if (registered.get(name) === collection) return;
+  registerMap(name, collection as unknown as Parameters<typeof registerMap>[1]);
+  registered.set(name, collection);
 }
 
-const renderProvinces = computed<RenderProvince[]>(() =>
-  features.value.map((f) => ({
-    key: String(f.properties.boundaryId || f.properties.sourceCode),
-    adcode: String(f.properties.sourceCode ?? ''),
-    mcaCode: f.properties.regionCode ?? '',
-    fullname: f.properties.fullname || f.properties.name,
-    name: f.properties.name,
-    d: buildFeaturePath(f.geometry, projectNational),
-    label: f.properties.center
-      ? placeProvinceLabel(f.properties.fullname || f.properties.name, projectNational(f.properties.center[0], f.properties.center[1]))
-      : null,
-    feature: f,
-  }))
-);
+const {
+  containerRef: chartContainer,
+  width: chartWidth,
+  height: chartHeight,
+  applyOption,
+  readView,
+} = useEChartsMap({
+  onSelect: (name) => emit('select', name),
+  onRoam: () => syncView(),
+});
+
+function syncView(): void {
+  const v = readView();
+  view.zoom = v.zoom;
+  view.center = v.center;
+}
 
 const statByCode = computed(() => {
   const m = new Map<string, ProvinceSpatialStat>();
@@ -108,131 +96,135 @@ const statByName = computed(() => {
   for (const p of props.spatial?.provinces ?? []) if (!p.provinceCode && p.provinceName) m.set(p.provinceName, p);
   return m;
 });
-function findStat(f: BoundaryFeature): ProvinceSpatialStat | null {
-  const mca = f.properties.regionCode ?? '';
-  if (mca) return statByCode.value.get(mca) ?? null;
-  const fullname = f.properties.fullname || f.properties.name;
-  return statByName.value.get(fullname) ?? statByName.value.get(f.properties.name) ?? null;
+
+function findStat(f: GeoMapFeature): ProvinceSpatialStat | null {
+  const code = f.properties.regionCode ?? '';
+  if (code) return statByCode.value.get(code) ?? null;
+  return statByName.value.get(f.properties.name) ?? null;
 }
-function isActive(f: BoundaryFeature): boolean {
-  if (props.activeProvinceName) {
-    return f.properties.fullname === props.activeProvinceName || f.properties.name === props.activeProvinceName;
+
+function metricValue(stat: ProvinceSpatialStat | null): number {
+  if (!stat) return 0;
+  if (metric.value === 'total') return stat.total;
+  return stat.byType[metric.value] ?? 0;
+}
+
+const maxMetric = computed(() => {
+  let max = 0;
+  for (const f of geo.value?.features ?? []) max = Math.max(max, metricValue(findStat(f)));
+  return Math.max(1, max);
+});
+
+const hasBoundary = computed(() => {
+  const codes = new Set<string>();
+  const names = new Set<string>();
+  for (const f of geo.value?.features ?? []) {
+    if (f.properties.regionCode) codes.add(f.properties.regionCode);
+    names.add(f.properties.name);
   }
+  return { codes, names };
+});
+
+const missingBoundaryWithChanges = computed(() =>
+  (props.spatial?.provinces ?? []).filter((p) => {
+    if (p.total <= 0) return false;
+    if (p.provinceCode) return !hasBoundary.value.codes.has(p.provinceCode);
+    return !hasBoundary.value.names.has(p.provinceName);
+  })
+);
+
+const legendTitle = computed(() =>
+  metric.value === 'total' ? '变更数' : `${CHANGE_TYPE_LABELS[metric.value]}数`
+);
+const legendStops = computed(() => buildLegendStops(maxMetric.value));
+
+function tooltipFor(f: GeoMapFeature, stat: ProvinceSpatialStat | null): string {
+  const name = f.properties.name;
+  if (!stat) return buildTooltipHtml({ title: name, note: '无变更' });
+  const types = (Object.keys(stat.byType) as ChangeType[])
+    .filter((t) => stat.byType[t] > 0)
+    .map((t) => `${CHANGE_TYPE_LABELS[t]} ${stat.byType[t]}`);
+  const rows = [
+    { label: '变更', value: stat.total },
+    ...(stat.pendingReview ? [{ label: '待核验', value: stat.pendingReview }] : []),
+  ];
+  return buildTooltipHtml({
+    title: name,
+    code: f.properties.regionCode || undefined,
+    rows,
+    note: types.length ? types.join(' · ') : '无变更',
+  });
+}
+
+function isActive(f: GeoMapFeature): boolean {
+  if (props.activeProvinceName) return f.properties.name === props.activeProvinceName;
   const code = f.properties.regionCode ?? '';
   return Boolean(code && props.activeProvinceCode && code === props.activeProvinceCode);
 }
 
-/** 当前填色口径下的数值 */
-function metricValue(f: BoundaryFeature): number {
-  const s = findStat(f);
-  if (!s) return 0;
-  if (metric.value === 'total') return s.total;
-  return s.byType[metric.value] ?? 0;
-}
-const maxMetric = computed(() => {
-  let max = 0;
-  for (const f of features.value) max = Math.max(max, metricValue(f));
-  return Math.max(1, max);
-});
-
-// 顺序蓝色色阶（数据编码）：0 → 中性浅灰；>0 → 浅蓝→深蓝
-const SCALE_LO = [220, 232, 252];
-const SCALE_HI = [30, 64, 175];
-function ratioOf(f: BoundaryFeature): number {
-  const n = metricValue(f);
-  if (n === 0) return 0;
-  return Math.pow(Math.min(1, n / maxMetric.value), 0.7);
-}
-function fillFor(f: BoundaryFeature): string {
-  if (metricValue(f) === 0) return '#f1f3f7';
-  return lerpColor(SCALE_LO, SCALE_HI, ratioOf(f));
-}
-function labelDark(f: BoundaryFeature): boolean {
-  return ratioOf(f) < 0.58;
-}
-
-const hasBoundary = computed(() => {
-  const s = new Set<string>();
-  for (const f of features.value) {
-    const mca = f.properties.regionCode ?? '';
-    if (mca) s.add(mca);
-    s.add(`name:${f.properties.name}`);
-  }
-  return s;
-});
-const missingBoundaryWithChanges = computed(() =>
-  (props.spatial?.provinces ?? []).filter(
-    (p) =>
-      p.total > 0 &&
-      !(p.provinceCode ? hasBoundary.value.has(p.provinceCode) : hasBoundary.value.has(`name:${p.provinceName}`))
-  )
-);
-
-// hover tooltip
-const hover = ref<{ key: string; x: number; y: number } | null>(null);
-const hoverFeature = computed(() =>
-  features.value.find((f) => String(f.properties.boundaryId || f.properties.sourceCode) === hover.value?.key) ?? null
-);
-const hoverStat = computed(() => (hoverFeature.value ? findStat(hoverFeature.value) : null));
-const hoverTypes = computed(() => {
-  const s = hoverStat.value;
-  if (!s) return [] as Array<{ type: ChangeType; label: string; n: number }>;
-  return (Object.keys(s.byType) as ChangeType[])
-    .filter((t) => s.byType[t] > 0)
-    .map((t) => ({ type: t, label: CHANGE_TYPE_LABELS[t], n: s.byType[t] }));
-});
-
-function onMove(e: MouseEvent, key: string): void {
-  const wrap = (e.currentTarget as SVGElement).closest('.map-wrap');
-  if (!wrap) return;
-  const rect = wrap.getBoundingClientRect();
-  hover.value = { key, x: e.clientX - rect.left, y: e.clientY - rect.top };
-}
-function onLeave(): void {
-  hover.value = null;
-}
-function onClick(f: BoundaryFeature): void {
-  if (shouldSuppressClick()) return;
-  emit('select', f.properties.fullname || f.properties.name);
-}
-
-// 南海诸岛插图：海南（460000）多边形缩放绘入插图框（公共工具）
-const hainanInsetPath = computed(() => {
-  const f = features.value.find((x) => x.properties.sourceCode === '460000');
-  return f ? buildInsetPath(f.geometry) : '';
-});
-
-const legendTitle = computed(() => (metric.value === 'total' ? '变更数' : `${CHANGE_TYPE_LABELS[metric.value]}数`));
-const legendStops = computed(() => {
+function renderChart(): void {
+  const collection = geo.value;
+  if (!collection) return;
+  registerGeo('xzqh-china', collection);
   const max = maxMetric.value;
-  return [0, 0.25, 0.5, 0.75, 1].map((t) => ({
-    t,
-    n: Math.round(max * t),
-    color: t === 0 ? '#f1f3f7' : lerpColor(SCALE_LO, SCALE_HI, Math.pow(t, 0.7)),
-  }));
-});
+  const data: ChoroplethDatum[] = collection.features.map((f) => {
+    const stat = findStat(f);
+    const value = metricValue(stat);
+    const active = isActive(f);
+    return {
+      name: f.properties.name,
+      value,
+      color: stat ? mapFillColor(value, max) : MAP_MISSING_FILL,
+      labelColor: mapLabelColor(value, max),
+      tooltipHtml: tooltipFor(f, stat),
+      ...(active ? { borderColor: SELECTED_BORDER, borderWidth: 2 } : {}),
+    };
+  });
+  const option = buildChoroplethOption({
+    mapName: 'xzqh-china',
+    data,
+    showLabels: true,
+    labelFormatter: shortProvinceName,
+    labelFontSize: 12,
+    labelOffset: (n) => PROVINCE_LABEL_OFFSETS[n],
+    roam: true,
+    scaleLimit: { min: MIN_ZOOM, max: MAX_ZOOM },
+    boundingCoords: CHINA_BOUNDS,
+    inset: buildInsetPlacement(chartWidth.value, chartHeight.value, INSET_MAP),
+  });
+  applyOption(option, { zoom: view.zoom, center: view.center });
+}
+
+function zoomBy(factor: number): void {
+  const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(view.zoom * factor * 100) / 100));
+  if (next === view.zoom) return;
+  view.zoom = next;
+  renderChart();
+}
+
+function resetView(): void {
+  view.zoom = 1;
+  view.center = undefined;
+  renderChart();
+}
+
+watch(
+  [geo, metric, () => props.spatial, () => props.activeProvinceCode, () => props.activeProvinceName, chartWidth, chartHeight],
+  () => {
+    void nextTick(renderChart);
+  },
+  { flush: 'post' }
+);
 
 onMounted(async () => {
   try {
-    const manifest = await loadDefaultMapManifest();
-    const asset = await loadBoundaryFile(manifest, 'provinces');
-    mapVersionId.value = manifest.versionId;
-    provenance.value = {
-      ...(asset.provenance ?? {}),
-      provider: String(asset.provenance?.source ?? manifest.source),
-      coordinateSystem: String(asset.provenance?.coordinateSystem ?? manifest.coordinateSystem),
-      complete: true,
-    };
-    features.value = asset.features;
-  } catch {
-    legacyFallback.value = true;
-    try {
-      const asset = await loadLegacyProvinceAsset();
-      features.value = asset.features;
-      provenance.value = asset.provenance ?? {};
-    } catch (err) {
-      loadError.value = err instanceof Error ? err.message : String(err);
-    }
+    const [collection, m] = await Promise.all([loadProvinceGeo(), loadMapMeta().catch(() => null)]);
+    const hainan = collection.features.find((f) => f.properties.name === '海南省');
+    if (hainan) registerGeo(INSET_MAP, { type: 'FeatureCollection', features: [hainan] });
+    geo.value = collection;
+    meta.value = m;
+  } catch (err) {
+    loadError.value = err instanceof Error ? err.message : String(err);
   } finally {
     loading.value = false;
   }
@@ -241,136 +233,52 @@ onMounted(async () => {
 
 <template>
   <div class="spatial-map">
-    <div v-if="loading" class="map-state">加载边界数据…</div>
-    <div v-else-if="loadError" class="map-state err">边界数据加载失败：{{ loadError }}</div>
-    <template v-else>
-      <div class="map-bar">
-        <div class="metric-switch" role="group" aria-label="填色口径（按变更类型分层）">
-          <button
-            v-for="o in metricOptions"
-            :key="o.key"
-            type="button"
-            :class="{ active: metric === o.key }"
-            :aria-pressed="metric === o.key"
-            @click="metric = o.key"
-          >
-            {{ o.label }}
-          </button>
-        </div>
-      </div>
-
-      <div
-        ref="mapWrapRef"
-        class="map-wrap"
-        :class="{ zoomable: zoom > 1.001, dragging: isDragging }"
-        @wheel="onWheel"
-        @pointerdown="onPointerDown"
-        @pointermove="onPointerMove"
-        @pointerup="onPointerUp"
-        @pointercancel="onPointerUp"
-        @pointerleave="onPointerUp"
-      >
-        <div class="zoom-controls" aria-label="地图缩放控制">
-          <button type="button" title="放大" aria-label="放大" :disabled="zoom >= MAX_ZOOM" @click.stop="zoomAt(1.3)">+</button>
-          <button type="button" title="缩小" aria-label="缩小" :disabled="zoom <= MIN_ZOOM" @click.stop="zoomAt(1 / 1.3)">−</button>
-          <button type="button" title="复位视角" aria-label="复位视角" :disabled="!isZoomed" @click.stop="resetView">复位</button>
-          <span v-if="isZoomed" class="zoom-badge mono">{{ Math.round(zoom * 100) }}%</span>
-        </div>
-        <svg :viewBox="`0 0 ${VB_W} ${VB_H}`" class="map-svg" role="img" aria-label="行政区划变更空间分布图">
-          <g :transform="viewTransform">
-            <path
-              v-for="p in renderProvinces"
-              :key="p.key"
-              :d="p.d"
-              :fill="fillFor(p.feature)"
-              :class="{ active: isActive(p.feature), hot: (findStat(p.feature)?.total ?? 0) > 0 }"
-              fill-rule="evenodd"
-              tabindex="0"
-              role="button"
-              :aria-label="`${p.fullname}，${legendTitle} ${metricValue(p.feature)}，按回车或空格筛选变更清单`"
-              @mousemove="onMove($event, p.key)"
-              @mouseleave="onLeave"
-              @click="onClick(p.feature)"
-              @keydown.enter.prevent="onClick(p.feature)"
-              @keydown.space.prevent="onClick(p.feature)"
-            />
-          </g>
-          <!-- 省名标签（含密集省份引线避让；不拦截指针事件） -->
-          <g class="map-labels" :transform="viewTransform" aria-hidden="true">
-            <template v-for="p in renderProvinces" :key="`lb-${p.key}`">
-              <template v-if="p.label">
-                <line
-                  v-if="p.label.leader"
-                  :x1="p.label.anchor[0]"
-                  :y1="p.label.anchor[1]"
-                  :x2="p.label.pos[0]"
-                  :y2="p.label.pos[1]"
-                  class="label-leader"
-                />
-                <circle
-                  v-if="p.label.leader"
-                  :cx="p.label.anchor[0]"
-                  :cy="p.label.anchor[1]"
-                  r="1.6"
-                  class="label-dot"
-                />
-                <text
-                  :x="p.label.pos[0]"
-                  :y="p.label.pos[1]"
-                  text-anchor="middle"
-                  dominant-baseline="central"
-                  :class="{ dark: labelDark(p.feature) }"
-                >
-                  {{ p.label.text }}
-                </text>
-              </template>
-            </template>
-          </g>
-          <!-- 南海诸岛插图（合规） -->
-          <g class="inset">
-            <rect :x="INSET.x" :y="INSET.y" :width="INSET.w" :height="INSET.h" rx="6" />
-            <path v-if="hainanInsetPath" :d="hainanInsetPath" class="inset-land" fill-rule="evenodd" />
-            <text :x="INSET.x + INSET.w / 2" :y="INSET.y + INSET.h - 8" text-anchor="middle">南海诸岛</text>
-          </g>
-        </svg>
-
-        <div
-          v-if="hover && hoverFeature"
-          class="map-tip"
-          :style="{ left: Math.min(hover.x + 14, 620) + 'px', top: hover.y + 14 + 'px' }"
+    <div class="map-bar">
+      <div class="metric-switch" role="group" aria-label="填色口径（按变更类型分层）">
+        <button
+          v-for="o in metricOptions"
+          :key="o.key"
+          type="button"
+          :class="{ active: metric === o.key }"
+          :aria-pressed="metric === o.key"
+          @click="metric = o.key"
         >
-          <div class="tip-name">{{ hoverFeature.properties.fullname || hoverFeature.properties.name }}</div>
-          <div class="tip-total">
-            变更 <b>{{ hoverStat?.total ?? 0 }}</b> 条
-            <span v-if="hoverStat?.pendingReview" class="tip-pending">待核验 {{ hoverStat.pendingReview }}</span>
-          </div>
-          <div v-if="hoverTypes.length" class="tip-types">
-            <span v-for="t in hoverTypes" :key="t.type">{{ t.label }} {{ t.n }}</span>
-          </div>
-          <div v-else class="tip-zero">无变更</div>
-        </div>
+          {{ o.label }}
+        </button>
       </div>
+    </div>
 
-      <div class="map-foot">
-        <div class="legend">
-          <span class="legend-title">{{ legendTitle }}</span>
-          <span v-for="s in legendStops" :key="s.t" class="legend-stop">
-            <i :style="{ background: s.color }" />{{ s.n }}
-          </span>
-        </div>
-        <div class="map-meta">
-          <span v-if="provenance?.provider">边界来源：{{ provenance.provider }}（{{ provenance.coordinateSystem }}）</span>
-          <span v-if="mapVersionId" class="meta-ver">地图版本 {{ mapVersionId }} · SHA-256 校验通过</span>
-          <span v-else-if="legacyFallback" class="meta-warn">旧静态资产（未纳入独立地图版本管理）</span>
-          <span v-if="provenance && provenance.complete === false" class="meta-warn">
-            边界 {{ provenance.provinceCount }}/{{ provenance.expectedProvinceCount }} 省，待补全
-          </span>
-          <span v-if="missingBoundaryWithChanges.length" class="meta-warn">
-            {{ missingBoundaryWithChanges.length }} 个有变更省份暂无边界（见排名）
-          </span>
-        </div>
+    <div class="map-wrap">
+      <div
+        ref="chartContainer"
+        class="map-chart"
+        role="img"
+        :aria-label="`行政区划变更空间分布图（${legendTitle}），可滚轮缩放与拖拽平移`"
+      />
+      <div v-if="loading" class="map-overlay">加载边界数据…</div>
+      <div v-else-if="loadError" class="map-overlay err">边界数据加载失败：{{ loadError }}</div>
+      <div v-if="!loading && !loadError" class="zoom-controls" aria-label="地图缩放控制">
+        <button type="button" title="放大" aria-label="放大" :disabled="view.zoom >= MAX_ZOOM" @click.stop="zoomBy(1.3)">+</button>
+        <button type="button" title="缩小" aria-label="缩小" :disabled="view.zoom <= MIN_ZOOM" @click.stop="zoomBy(1 / 1.3)">−</button>
+        <button type="button" title="复位视角" aria-label="复位视角" :disabled="!isZoomed" @click.stop="resetView">复位</button>
+        <span v-if="isZoomed" class="zoom-badge mono">{{ Math.round(view.zoom * 100) }}%</span>
       </div>
-    </template>
+    </div>
+
+    <div class="map-foot">
+      <div class="legend">
+        <span class="legend-title">{{ legendTitle }}</span>
+        <span v-for="s in legendStops" :key="s.t" class="legend-stop">
+          <i :style="{ background: s.color }" />{{ s.n }}
+        </span>
+      </div>
+      <div class="map-meta">
+        <span v-if="meta">边界来源：{{ meta.provider }}（{{ meta.coordinateSystem }}）</span>
+        <span v-if="missingBoundaryWithChanges.length" class="meta-warn">
+          {{ missingBoundaryWithChanges.length }} 个有变更省份暂无边界（见排名）
+        </span>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -420,25 +328,27 @@ onMounted(async () => {
     }
   }
 }
-.map-state {
-  padding: 60px 0;
-  text-align: center;
-  font-size: 13px;
-  color: var(--text-muted);
-  &.err { color: #b45309; }
-}
 .map-wrap {
   position: relative;
   width: 100%;
-  overflow: hidden;
   border-radius: var(--radius-sm);
-  user-select: none;
-  &.zoomable {
-    cursor: grab;
-  }
-  &.dragging {
-    cursor: grabbing;
-  }
+  overflow: hidden;
+}
+.map-chart {
+  width: 100%;
+  height: clamp(320px, 38vw, 520px);
+}
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.86);
+  z-index: 5;
+  &.err { color: #b45309; }
 }
 .zoom-controls {
   position: absolute;
@@ -480,115 +390,6 @@ onMounted(async () => {
     color: var(--text-muted);
   }
 }
-.map-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-
-  path {
-    stroke: #ffffff;
-    stroke-width: 0.8;
-    cursor: pointer;
-    transition: fill 0.15s, stroke 0.15s;
-
-    &:hover {
-      stroke: var(--brand);
-      stroke-width: 1.6;
-    }
-    &:focus-visible {
-      outline: none;
-      stroke: var(--brand-ink);
-      stroke-width: 2.4;
-    }
-    &.active {
-      stroke: var(--brand-ink);
-      stroke-width: 2;
-    }
-  }
-}
-.map-labels {
-  pointer-events: none;
-  text {
-    font-size: 14px;
-    font-weight: 600;
-    fill: #1e3a5f;
-    paint-order: stroke;
-    stroke: rgba(255, 255, 255, 0.92);
-    stroke-width: 3.2px;
-    stroke-linejoin: round;
-    letter-spacing: 0.2px;
-    &.dark {
-      fill: #ffffff;
-      stroke: rgba(15, 32, 66, 0.72);
-      stroke-width: 3px;
-    }
-  }
-  .label-leader {
-    stroke: #94a3b8;
-    stroke-width: 0.85;
-  }
-  .label-dot {
-    fill: #64748b;
-  }
-}
-.inset {
-  rect {
-    fill: var(--card-bg);
-    stroke: var(--border-strong);
-    stroke-width: 1;
-    stroke-dasharray: 3 2;
-  }
-  .inset-land {
-    fill: #c5d6fa;
-    stroke: #ffffff;
-    stroke-width: 0.5;
-  }
-  text {
-    font-size: 11px;
-    fill: var(--text-muted);
-  }
-}
-.map-tip {
-  position: absolute;
-  z-index: 5;
-  pointer-events: none;
-  background: var(--card-bg);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-pop);
-  padding: 8px 10px;
-  min-width: 150px;
-  max-width: 240px;
-}
-.tip-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-title);
-}
-.tip-total {
-  margin-top: 3px;
-  font-size: 12px;
-  color: var(--text-body);
-  b { color: var(--brand); font-size: 14px; }
-}
-.tip-pending {
-  margin-left: 6px;
-  font-size: 11px;
-  color: #b45309;
-}
-.tip-types {
-  margin-top: 5px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-.tip-zero {
-  margin-top: 4px;
-  font-size: 11.5px;
-  color: var(--text-faint);
-}
 .map-foot {
   margin-top: 10px;
   display: flex;
@@ -603,6 +404,7 @@ onMounted(async () => {
   gap: 8px;
   font-size: 11px;
   color: var(--text-muted);
+  flex-wrap: wrap;
 }
 .legend-title {
   font-weight: 600;
@@ -627,9 +429,6 @@ onMounted(async () => {
   font-size: 11px;
   color: var(--text-muted);
 }
-.meta-ver {
-  color: var(--brand);
-}
 .meta-warn {
   color: #b45309;
 }
@@ -639,5 +438,6 @@ onMounted(async () => {
     button { font-size: 11px; padding: 4px 6px; }
   }
   .map-bar { justify-content: flex-start; }
+  .map-chart { height: 320px; }
 }
 </style>

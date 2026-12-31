@@ -1,9 +1,8 @@
 /**
- * 地图省名标签纯函数（制图标注，不涉及坐标数据变更）
+ * 地图行政区名称简写（纯函数，仅用于地图标签显示）
  * ------------------------------------------------------------
- * - 标签点取服务商行政中心（GCJ-02）经同一投影得到，非编造坐标；
- * - 直辖市、港澳等密集区域仅做视觉避让偏移并用引线连回真实中心；
- * - 省名使用通用简称（去「省/市/自治区/特别行政区」等后缀），不做行政区划命名推断。
+ * 省名使用显式简称表（覆盖自治区与特别行政区）；地市/县名仅去除通用行政后缀，
+ * 不做行政区划命名推断，不改变任何原始数据。
  */
 
 /** 全称 → 地图简称（显式表，覆盖自治区与特别行政区） */
@@ -44,13 +43,16 @@ export const PROVINCE_SHORT_NAMES: Readonly<Record<string, string>> = {
   澳门特别行政区: '澳门',
 };
 
-/** 视觉避让偏移（viewBox 单位，仅为标签排版，不是地理坐标） */
-export const LABEL_OFFSETS: Readonly<Record<string, readonly [number, number]>> = {
-  北京市: [-30, -24],
-  天津市: [26, -16],
-  上海市: [34, -6],
-  香港特别行政区: [36, 14],
-  澳门特别行政区: [-34, 6],
+/**
+ * 密集区域省名标签像素偏移（仅视觉避让，不改变标签所对应的真实行政中心）
+ * 由原 SVG 避让表（viewBox 1000×736 单位）按实际渲染比例折算；其余省份原位标注。
+ */
+export const PROVINCE_LABEL_OFFSETS: Readonly<Record<string, readonly [number, number]>> = {
+  北京市: [-16, -14],
+  天津市: [15, -10],
+  上海市: [20, -2],
+  香港特别行政区: [18, 9],
+  澳门特别行政区: [-18, 5],
 };
 
 /** 由全称取地图简称；未列入显式表时仅去除通用后缀（不推断行政级别） */
@@ -70,29 +72,4 @@ export function shortDivisionName(fullname: string): string {
       ''
     ) || fullname
   );
-}
-
-export interface LabelPlacement {
-  /** 真实中心投影坐标（引线起点） */
-  anchor: [number, number];
-  /** 标签文字位置 */
-  pos: [number, number];
-  /** 是否绘制避让引线 */
-  leader: boolean;
-  text: string;
-}
-
-/** 由投影后的中心点计算最终标签位置 */
-export function placeProvinceLabel(
-  fullname: string,
-  projectedCenter: [number, number]
-): LabelPlacement {
-  const offset = LABEL_OFFSETS[fullname] ?? [0, 0];
-  const leader = offset[0] !== 0 || offset[1] !== 0;
-  return {
-    anchor: projectedCenter,
-    pos: [projectedCenter[0] + offset[0], projectedCenter[1] + offset[1]],
-    leader,
-    text: shortProvinceName(fullname),
-  };
 }

@@ -234,122 +234,187 @@ for (const vp of VIEWPORTS) {
   ok('比较页选择器禁用', await page.$eval('.picker-select input', (i) => i.disabled));
   await page.screenshot({ path: path.join(SHOT_DIR, 'version-compare.png') });
 
-  // 空间分布边界资产（第五阶段）：静态合规边界数据可访问且结构合法
+  // 轻量静态边界资产（ECharts 用）：可访问、最小属性、来源与合规声明
   const geo = await page.evaluate(async () => {
-    const res = await fetch('/data/geo/provinces.json');
+    const res = await fetch('/data/maps/provinces.json');
     if (!res.ok) return { ok: false };
     const j = await res.json();
+    const metaRes = await fetch('/data/maps/meta.json');
+    const meta = metaRes.ok ? await metaRes.json() : {};
+    const features = j.features ?? [];
+    const allowed = ['name', 'regionCode', 'parentCode', 'cp'];
     return {
       ok: true,
-      features: j.features?.length ?? 0,
-      provider: j.provenance?.provider ?? '',
-      cs: j.provenance?.coordinateSystem ?? '',
-      firstType: j.features?.[0]?.geometry?.type ?? '',
-      complete: j.provenance?.complete ?? false,
-      expected: j.provenance?.expectedProvinceCount ?? 0,
+      features: features.length,
+      minimal: features.every((f) => {
+        const p = f.properties ?? {};
+        return (
+          typeof p.name === 'string' &&
+          p.name.length > 0 &&
+          Array.isArray(p.cp) &&
+          p.cp.length === 2 &&
+          Object.keys(p).every((k) => allowed.includes(k))
+        );
+      }),
+      withCode: features.filter((f) => /^\d{6}$/.test(f.properties?.regionCode ?? '')).length,
+      provider: meta.provider ?? '',
+      cs: meta.coordinateSystem ?? '',
+      license: meta.licenseNote ?? '',
+      counts: meta.counts ?? {},
     };
   });
-  ok('空间边界资产可访问', geo.ok && geo.features > 0, `${geo.features} 省`);
-  ok('边界来源合规标注', /Tencent|AMap/.test(geo.provider), geo.provider);
-  ok('边界坐标系 GCJ-02', geo.cs === 'GCJ-02', geo.cs);
-  ok('边界几何 MultiPolygon', geo.firstType === 'MultiPolygon', geo.firstType);
-  ok('34 省边界完整覆盖', geo.complete && geo.features === 34 && geo.expected === 34, `${geo.features}/${geo.expected} complete=${geo.complete}`);
+  ok('静态边界资产可访问且含 34 省', geo.ok && geo.features === 34, `${geo.features} 省`);
+  ok('边界仅保留最小属性（name/cp/regionCode）', geo.ok && geo.minimal, '无多余属性');
+  ok('台湾省不补造民政部代码', geo.ok && geo.withCode === 33, `${geo.withCode}/34 省带代码`);
+  ok('边界来源与坐标系合规标注', geo.provider.includes('高德') && geo.cs === 'GCJ-02', `${geo.provider} / ${geo.cs}`);
+  ok('元数据含合规说明与要素计数', geo.license.includes('标准地图') && geo.counts.cities === 333 && geo.counts.counties === 2843, `${geo.counts.cities}/${geo.counts.counties}`);
 
-  // 当前版本行政区划地图（/map）：真实数据渲染 + 点击下钻
+  // 当前版本行政区划地图（/map，ECharts）：真实数据渲染 + 点击下钻
   await page.goto(`${BASE}/map`, { waitUntil: 'networkidle', timeout: 60000 });
-  await page.waitForSelector('.map-svg path', { timeout: 30000 });
-  await page.waitForTimeout(400);
+  await page.waitForSelector('.map-chart svg path', { timeout: 30000 });
+  await page.waitForTimeout(500);
+  const mapPathCount = () =>
+    page.evaluate(
+      () =>
+        Array.from(document.querySelectorAll('.map-chart svg path')).filter(
+          (p) => !p.getAttribute('stroke-dasharray')
+        ).length
+    );
+  const clickPath = async (index) => {
+    const target = page.locator('.map-chart svg path').nth(index);
+    await target.scrollIntoViewIfNeeded();
+    const box = await target.boundingBox();
+    if (!box) throw new Error(`地图要素 ${index} 不可见`);
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(900);
+  };
   const mapInfo = await page.evaluate(() => ({
     title: document.querySelector('.map-title-main')?.textContent?.trim() ?? '',
-    paths: document.querySelectorAll('.map-svg > g > path').length,
-    inset: !!document.querySelector('.inset-land'),
+    paths: Array.from(document.querySelectorAll('.map-chart svg path')).filter(
+      (p) => !p.getAttribute('stroke-dasharray')
+    ).length,
+    seaInset: Array.from(document.querySelectorAll('.map-chart svg text')).some(
+      (t) => t.textContent.trim() === '南海诸岛'
+    ),
     metricSwitch: document.querySelectorAll('.metric-switch').length,
-    note: document.querySelector('.panel-foot')?.textContent ?? '',
+    meta: document.querySelector('.map-meta')?.textContent ?? '',
+    legend: document.querySelector('.legend-title')?.textContent?.trim() ?? '',
   }));
-  ok('当前版本地图渲染 34 省', mapInfo.title.includes('全国行政区划地图') && mapInfo.paths === 35 && mapInfo.inset, `${mapInfo.paths - 1} 省 + 插图`);
+  ok(
+    '当前版本地图渲染 34 省 + 南海诸岛插图',
+    mapInfo.title.includes('全国行政区划地图') && mapInfo.paths === 35 && mapInfo.seaInset,
+    `${mapInfo.paths - 1} 省 + 插图`
+  );
   ok('已移除填色口径切换按钮', mapInfo.metricSwitch === 0, `${mapInfo.metricSwitch} 个`);
+  ok('地图来源与合规标识', mapInfo.meta.includes('高德') && mapInfo.meta.includes('GCJ-02') && mapInfo.meta.includes('非标准地图'), '高德 / GCJ-02 / 非标准地图');
+  ok('全国视图图例固定为下级总数', mapInfo.legend === '下级总数', mapInfo.legend);
   ok('地图页隐藏无效树操作栏', (await page.$$('.stats-overview .toolbar')).length === 0, '已隐藏');
 
-  // 点击广东省（adcode 升序第 19 个）→ 右侧展示下级地级清单
-  await page.locator('.map-svg > g > path').nth(18).evaluate((el) =>
-    el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-  );
-  await page.waitForTimeout(200);
+  // 点击广东省（要素顺序第 19 个）→ 右侧展示下级地级清单 → 下钻地级
+  await clickPath(18);
   const panel = await page.evaluate(() => ({
     title: document.querySelector('.panel-title')?.textContent?.trim() ?? '',
     code: document.querySelector('.panel-code')?.textContent?.trim() ?? '',
     cities: document.querySelectorAll('.city-list li').length,
     note: document.querySelector('.panel-foot')?.textContent ?? '',
+    crumb: document.querySelector('.map-breadcrumb')?.textContent ?? '',
   }));
-  ok('地图点击省份联动下级清单', panel.title === '广东省' && panel.code === '440000' && panel.cities > 0, `${panel.title} ${panel.cities} 地级`);
+  ok('地图点击省份联动下级清单', panel.title === '广东省' && panel.code === '440000' && panel.cities === 21, `${panel.title} ${panel.cities} 地级`);
   ok('地图标注统计口径不混用', panel.note.includes('展示树') && panel.note.includes('官方口径'), '口径说明');
   await page.locator('.map-layout').screenshot({ path: path.join(SHOT_DIR, 'region-map.png') });
+  await page.waitForTimeout(500);
+  ok('点击省下钻地级（广东省 21 地级）', panel.crumb.includes('广东省') && (await mapPathCount()) === 21, `${await mapPathCount()} 地级`);
+  await page.locator('.map-layout').screenshot({ path: path.join(SHOT_DIR, 'region-map-drill-city.png') });
 
-  // 独立地图版本下钻（若版本化资产可用）：省 → 地 → 县三级多边形
-  const versioned = (await page.$$('.meta-ver')).length > 0;
-  if (versioned) {
-    ok('地图版本 SHA-256 校验标识', (await page.$eval('.meta-ver', (e) => e.textContent)).includes('SHA-256 校验通过'), '已校验');
-    await page.waitForSelector('.map-breadcrumb', { timeout: 10000 });
-    await page.waitForTimeout(400);
-    const cityLvl = await page.evaluate(() => ({
-      crumb: document.querySelector('.map-breadcrumb')?.textContent?.trim() ?? '',
-      paths: document.querySelectorAll('.map-svg > g > path').length,
-    }));
-    ok('下钻地级多边形着色', cityLvl.crumb.includes('广东省') && cityLvl.paths === 21, `${cityLvl.paths} 地级`);
-    await page.locator('.map-layout').screenshot({ path: path.join(SHOT_DIR, 'region-map-drill-city.png') });
-
-    // 右侧清单点击联动下钻（广州市）
-    await page.locator('.city-list .city-btn').first().click();
-    await page.waitForTimeout(500);
-    const countyLvl = await page.evaluate(() => ({
-      crumb: document.querySelector('.map-breadcrumb')?.textContent?.trim() ?? '',
-      paths: document.querySelectorAll('.map-svg > g > path').length,
-      panelTitle: document.querySelector('.panel-title')?.textContent?.trim() ?? '',
-    }));
-    ok('清单点击联动下钻县级多边形', countyLvl.crumb.split('/').length >= 3 && countyLvl.paths > 0, `${countyLvl.panelTitle} ${countyLvl.paths} 县级`);
-    ok('县级视图图例标题为乡级单位', (await page.$eval('.legend-title', (e) => e.textContent.trim())) === '乡级单位', '乡级单位');
-    await page.locator('.map-layout').screenshot({ path: path.join(SHOT_DIR, 'region-map-drill-county.png') });
-
-    await page.getByRole('button', { name: '全国', exact: true }).click();
-    await page.waitForTimeout(300);
-    ok('面包屑返回全国视图', (await page.$$('.map-svg > g > path')).length === 35, '34 省 + 插图');
-
-    // 跨省切换验证（江苏省 adcode 升序第 10 个，应为 13 个地级，不残留广东省缓存）
-    await page.locator('.map-svg > g > path').nth(9).evaluate((el) =>
-      el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    );
-    await page.waitForTimeout(500);
-    const jsLvl = await page.evaluate(() => ({
-      crumb: document.querySelector('.map-breadcrumb')?.textContent?.trim() ?? '',
-      paths: document.querySelectorAll('.map-svg > g > path').length,
-    }));
-    ok('跨省下钻不残留旧省缓存', jsLvl.crumb.includes('江苏省') && jsLvl.paths === 13, `${jsLvl.crumb} ${jsLvl.paths} 地级`);
-    await page.getByRole('button', { name: '全国', exact: true }).click();
-    await page.waitForTimeout(300);
-  }
-
-  ok(
-    '全国视图图例固定为下级总数',
-    (await page.$eval('.legend-title', (e) => e.textContent.trim())) === '下级总数',
-    '下级总数'
-  );
-
-  const labels = await page.evaluate(() => ({
-    texts: Array.from(document.querySelectorAll('.map-labels text')).map((e) => e.textContent.trim()),
-    leaders: document.querySelectorAll('.map-labels .label-leader').length,
+  // 右侧清单点击联动下钻（广州市）
+  await page.locator('.city-list .city-btn').first().click();
+  await page.waitForTimeout(1000);
+  const countyLvl = await page.evaluate(() => ({
+    crumb: document.querySelector('.map-breadcrumb')?.textContent ?? '',
+    panelTitle: document.querySelector('.panel-title')?.textContent?.trim() ?? '',
+    legend: document.querySelector('.legend-title')?.textContent?.trim() ?? '',
   }));
+  ok(
+    '清单点击联动下钻县级（广州市 11 区）',
+    countyLvl.crumb.includes('广东省') && countyLvl.crumb.includes('广州市') && countyLvl.panelTitle === '广州市' && (await mapPathCount()) === 11,
+    `${countyLvl.panelTitle} ${await mapPathCount()} 县级`
+  );
+  ok('县级视图图例标题为乡级单位', countyLvl.legend === '乡级单位', countyLvl.legend);
+  await page.locator('.map-layout').screenshot({ path: path.join(SHOT_DIR, 'region-map-drill-county.png') });
+
+  await page.getByRole('button', { name: '全国', exact: true }).click();
+  await page.waitForTimeout(700);
+  ok('面包屑返回全国视图', (await mapPathCount()) === 35, '34 省 + 插图');
+
+  // 跨省切换验证（江苏省为 13 个地级，不残留广东省缓存）
+  await clickPath(9);
+  const jsLvl = await page.evaluate(() => document.querySelector('.map-breadcrumb')?.textContent ?? '');
+  ok('跨省下钻不残留旧省缓存', jsLvl.includes('江苏省') && (await mapPathCount()) === 13, `江苏省 ${await mapPathCount()} 地级`);
+  await page.getByRole('button', { name: '全国', exact: true }).click();
+  await page.waitForTimeout(700);
+
+  // 直辖市（北京）：无地级文件，直接进入区县视图
+  await clickPath(0);
+  const bjLvl = await page.evaluate(() => ({
+    crumb: document.querySelector('.map-breadcrumb')?.textContent ?? '',
+    legend: document.querySelector('.legend-title')?.textContent?.trim() ?? '',
+    overlay: document.querySelector('.map-overlay')?.textContent?.trim() ?? '',
+    title: document.querySelector('.panel-title')?.textContent?.trim() ?? '',
+  }));
+  ok(
+    '直辖市点击直接下钻区县（北京 16 区）',
+    bjLvl.crumb.includes('北京市') && bjLvl.title === '北京市' && !bjLvl.overlay && (await mapPathCount()) === 16,
+    `${bjLvl.title} ${await mapPathCount()} 区县`
+  );
+  ok('直辖市区县视图图例为乡级单位', bjLvl.legend === '乡级单位', bjLvl.legend);
+  await page.getByRole('button', { name: '全国', exact: true }).click();
+  await page.waitForTimeout(700);
+
+  // 省直辖县级（湖北）：13 地级 + 4 省直辖县级合并展示
+  await clickPath(16);
+  ok('省直辖县级与地级合并展示（湖北 17）', (await mapPathCount()) === 17, `湖北省 ${await mapPathCount()} 项`);
+  await page.getByRole('button', { name: '全国', exact: true }).click();
+  await page.waitForTimeout(700);
+
+  // 无下级数据省份（香港）仅选中不报错
+  await clickPath(32);
+  const hkLvl = await page.evaluate(() => ({
+    title: document.querySelector('.panel-title')?.textContent?.trim() ?? '',
+    overlay: document.querySelector('.map-overlay')?.textContent?.trim() ?? '',
+    crumb: document.querySelector('.map-breadcrumb') ?? null,
+  }));
+  ok('香港无下级边界时仅选中不报错', hkLvl.title === '香港特别行政区' && !hkLvl.overlay && !hkLvl.crumb, hkLvl.title);
+
+  const labels = await page.evaluate(() => {
+    const texts = Array.from(document.querySelectorAll('.map-chart svg text'))
+      .map((e) => e.textContent.trim())
+      .filter(Boolean);
+    return { texts: texts.filter((t) => t !== '南海诸岛'), sea: texts.includes('南海诸岛') };
+  });
   ok(
     '地图显示 34 省名称标签',
     labels.texts.length === 34 && ['广东', '台湾', '香港', '澳门', '内蒙古'].every((n) => labels.texts.includes(n)),
     `${labels.texts.length} 个标签`
   );
-  ok('密集省份引线避让', labels.leaders === 5, `${labels.leaders} 条引线`);
+  ok('南海诸岛插图带文字标注', labels.sea, '南海诸岛');
   await page.getByRole('button', { name: '省名' }).click();
-  await page.waitForTimeout(120);
-  ok('省名开关可关闭标签', (await page.$$('.map-labels text')).length === 0, '已隐藏');
+  await page.waitForTimeout(250);
+  const labelsOff = await page.evaluate(
+    () =>
+      Array.from(document.querySelectorAll('.map-chart svg text')).filter(
+        (t) => t.textContent.trim() && t.textContent.trim() !== '南海诸岛'
+      ).length
+  );
+  ok('省名开关可关闭标签', labelsOff === 0, '已隐藏');
   await page.getByRole('button', { name: '省名' }).click();
-  await page.waitForTimeout(120);
-  ok('省名开关可恢复标签', (await page.$$('.map-labels text')).length === 34, '已恢复');
+  await page.waitForTimeout(250);
+  const labelsOn = await page.evaluate(
+    () =>
+      Array.from(document.querySelectorAll('.map-chart svg text')).filter(
+        (t) => t.textContent.trim() && t.textContent.trim() !== '南海诸岛'
+      ).length
+  );
+  ok('省名开关可恢复标签', labelsOn === 34, '已恢复');
 
   // 非首页全局搜索应跳回总览并高亮定位
   await page.fill('.search-input', '110108');
@@ -361,19 +426,18 @@ for (const vp of VIEWPORTS) {
 
   // 地图页「在总览中查看 →」应先跳转再高亮
   await page.goto(`${BASE}/map`, { waitUntil: 'networkidle', timeout: 60000 });
-  await page.waitForSelector('.map-svg > g > path', { timeout: 30000 });
+  await page.waitForSelector('.map-chart svg path', { timeout: 30000 });
+  await page.waitForTimeout(400);
   // 缩放按钮与复位
   await page.getByRole('button', { name: '放大' }).click();
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(150);
   const zoomedBadge = await page.$eval('.zoom-badge', (e) => e.textContent.trim()).catch(() => '');
   ok('地图缩放控制生效', zoomedBadge === '130%', zoomedBadge);
   await page.getByRole('button', { name: '复位视角' }).click();
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(150);
   ok('地图复位视角生效', (await page.$$('.zoom-badge')).length === 0, '已复位');
 
-  await page.locator('.map-svg > g > path').nth(18).evaluate((el) =>
-    el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-  );
+  await clickPath(18);
   await page.waitForSelector('.panel-actions', { timeout: 5000 });
   await page.getByRole('button', { name: '在总览中查看 →' }).click();
   await page.waitForSelector('.province-card', { timeout: 10000 });
@@ -397,12 +461,12 @@ for (const vp of VIEWPORTS) {
   const qualityInfo = await page.evaluate(() => ({
     title: document.querySelector('.q-title')?.textContent?.trim() ?? '',
     leafCount: document.querySelectorAll('.leaf-list li').length,
-    problemRows: document.querySelectorAll('.problem-wrap tbody tr').length,
+    hasMapSection: (document.body.textContent ?? '').includes('地图边界版本与问题清单'),
     text: document.body.textContent ?? '',
   }));
   ok('质量报告页渲染官方与展示树对照', qualityInfo.title.includes('质量报告') && qualityInfo.text.includes('450') && qualityInfo.text.includes('333'), qualityInfo.title);
   ok('质量报告页实时列出 8 个无乡级县级单位', qualityInfo.leafCount === 8, `${qualityInfo.leafCount} 个`);
-  ok('质量报告页读取地图问题清单', qualityInfo.problemRows >= 3 && qualityInfo.text.includes('和康县'), `${qualityInfo.problemRows} 条`);
+  ok('已移除地图版本治理区块', !qualityInfo.hasMapSection, '无地图版本与问题清单');
   await page.screenshot({ path: path.join(SHOT_DIR, 'data-quality.png'), fullPage: true });
 
   await ctx.close();
